@@ -1,0 +1,454 @@
+/* ==========================================
+   MITRA BANK - ACCOUNTS PAGE (CLEAN)
+========================================== */
+
+/* ==========================================
+   1. CONTAINERS
+========================================== */
+
+.accounts-container,
+.account-details-container {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 30px;
+    box-sizing: border-box;
+    background: transparent;
+    color: #ffffff;
+}
+
+.account-details-container {
+    max-width: 1100px;
+}
+
+/* ==========================================
+   2. PAGE HEADER
+========================================== */
+
+.accounts-container .accounts-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 28px;
+}
+
+.accounts-container .accounts-header h2 {
+    margin: 0 0 8px;
+    color: #ffffff !important;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.accounts-container .accounts-header p {
+    margin: 0;
+    color: #dbeafe !important;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+/* Refresh button */
+
+.accounts-container .accounts-header .btn {
+    min-height: 42px;
+    padding: 10px 20px;
+    background: rgba(30, 64, 110, 0.55);
+    color: #ffffff !important;
+    border: 1px solid rgba(147, 197, 253, 0.65);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.accounts-container .accounts-header .btn:hover {
+    background: #2563eb;
+    border-color: #60a5fa;
+}
+
+/* ==========================================
+   3. SEARCH + STATUS FILTER (GLASS PANEL)
+========================================== */
+
+.accounts-container .bank-accounts-filter {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr);
+    gap: 15px;
+    align-items: center;
+
+    width: 100%;
+    padding: 22px;
+    margin-bottom: 22px;
+    box-sizing: border-box;
+
+    background: rgba(15, 35, 65, 0.65);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+
+    border: 1px solid rgba(147, 197, 253, 0.40);
+    border-radius: 16px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.18);
+    color: #ffffff;
+}
+
+/* Input and dropdown */
+
+.accounts-container .form-control,
+.accounts-container .form-select {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 15px;
+
+    background-color: rgba(8, 24, 52, 0.75) !important;
+    color: #ffffff !important;
+
+    border: 1px solid rgba(147, 197, 253, 0.45);
+    border-radius: 10px;
+    font-size: 14px;
+    box-shadow: none;
+}
+
+.accounts-container .form-control::placeholder {
+    color: #cbd5e1 !important;
+    opacity: 1;
+}
+
+.accounts-container .form-control:focus,
+.accounts-container .form-select:focus {
+    background-color: rgba(8, 24, 52, 0.90) !important;
+    color: #ffffff !important;
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.20);
+}
+
+.accounts-container .form-select {
+    padding-right: 40px;
+    color-scheme: dark;
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+.accounts-container select option {
+    background: #142744;
+    color: #ffffff;
+}
+
+/* ==========================================
+   4. ACCOUNT COUNT TEXT
+========================================== */
+
+.accounts-container > p {
+    color: #dbeafe !important;
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+/* ==========================================
+   5. CARDS GRID
+========================================== */
+
+.accounts-container .bank-accounts-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+    margin-top: 18px;
+    align-items: stretch;
+}
+
+/* Grid cell: the card fills the full cell height */
+
+.accounts-container .bank-account-item {
+    display: flex;
+    min-width: 0;
+}
+
+/* ==========================================
+   6. ACCOUNT CARD (GLASS)
+========================================== */
+
+.accounts-container .bank-account-card {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 310px;
+    padding: 26px;
+    box-sizing: border-box;
+
+    background: linear-gradient(
+        145deg,
+        rgba(30, 58, 100, 0.80),
+        rgba(8, 24, 52, 0.70)
+    ) !important;
+
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+
+    border: 1px solid rgba(147, 197, 253, 0.45);
+    border-radius: 22px;
+    color: #ffffff !important;
+
+    box-shadow:
+        0 12px 35px rgba(0, 0, 0, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
+}
+
+.accounts-container .bank-account-card:hover {
+    transform: translateY(-4px);
+    border-color: #93c5fd;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+/* Bank icon */
+
+.accounts-container .bank-account-card :is(.account-bank-icon, .bi-bank) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 54px;
+    height: 54px;
+
+    background: rgba(59, 130, 246, 0.20);
+    color: #93c5fd !important;
+    font-size: 28px;
+
+    border: 1px solid rgba(147, 197, 253, 0.20);
+    border-radius: 14px;
+}
+
+/* Headings */
+
+.accounts-container .bank-account-card :is(h1, h2, h3, h4, h5, h6, strong) {
+    color: #ffffff !important;
+    font-weight: 700;
+}
+
+.accounts-container .bank-account-card h5 {
+    font-size: 19px;
+    margin-top: 15px;
+    margin-bottom: 10px;
+}
+
+/* Descriptions */
+
+.accounts-container .bank-account-card :is(p, small, .text-muted, .text-secondary) {
+    color: #dbeafe !important;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* Balance */
+
+.accounts-container .bank-account-card :is(h3, .account-balance) {
+    color: #ffffff !important;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.5px;
+    overflow-wrap: anywhere;
+}
+
+/* Status badge */
+
+.accounts-container .bank-account-card .badge {
+    padding: 7px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 6px;
+}
+
+.accounts-container .bank-account-card .text-success { color: #86efac !important; }
+.accounts-container .bank-account-card .text-danger  { color: #fca5a5 !important; }
+.accounts-container .bank-account-card .text-warning { color: #fde68a !important; }
+
+/* View Account Details button, pinned to the bottom of every card */
+
+.accounts-container .bank-account-card .btn-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    width: 100%;
+    min-height: 46px;
+    margin-top: auto;
+    padding: 12px 15px;
+
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #ffffff !important;
+
+    border: 1px solid rgba(147, 197, 253, 0.30);
+    border-radius: 10px;
+
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 5px 18px rgba(37, 99, 235, 0.30);
+}
+
+.accounts-container .bank-account-card .btn-primary:hover {
+    background: #1d4ed8;
+    border-color: #93c5fd;
+}
+
+/* ==========================================
+   7. EMPTY STATE
+========================================== */
+
+.accounts-container .accounts-empty {
+    padding: 40px 20px;
+    text-align: center;
+    background: rgba(15, 35, 65, 0.70);
+    color: #ffffff;
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    border-radius: 20px;
+}
+
+.accounts-container .accounts-empty p {
+    color: #dbeafe;
+}
+
+/* ==========================================
+   8. ACCOUNT DETAILS PAGE
+========================================== */
+
+.account-details-container :is(
+    .account-details-card,
+    .account-detail-card,
+    .account-details-info,
+    .account-details-content,
+    .details-card
+) {
+    padding: 28px;
+    background: rgba(15, 35, 65, 0.75) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    color: #ffffff !important;
+    border: 1px solid rgba(147, 197, 253, 0.40);
+    border-radius: 20px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+}
+
+.account-details-container :is(h1, h2, h3, h4, h5, strong) {
+    color: #ffffff !important;
+}
+
+.account-details-container :is(p, small, .text-muted, .text-secondary) {
+    color: #dbeafe !important;
+}
+
+.account-details-container :is(
+    .account-details-balance,
+    .account-detail-balance,
+    .details-balance-card,
+    .balance-card
+) {
+    padding: 30px;
+    margin-bottom: 25px;
+    background: linear-gradient(
+        135deg,
+        rgba(15, 23, 42, 0.90),
+        rgba(29, 78, 216, 0.80)
+    );
+    color: #ffffff;
+    border: 1px solid rgba(147, 197, 253, 0.35);
+    border-radius: 20px;
+}
+
+.account-details-container :is(.detail-row, .account-detail-row, .details-row) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 18px 0;
+    border-bottom: 1px solid rgba(147, 197, 253, 0.20);
+}
+
+/* ==========================================
+   9. RESPONSIVE
+========================================== */
+
+/* Laptop / tablet landscape: 2 columns */
+@media (max-width: 1200px) {
+    .accounts-container .bank-accounts-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Tablet */
+@media (max-width: 991.98px) {
+    .accounts-container,
+    .account-details-container {
+        padding: 20px;
+    }
+
+    .accounts-container .accounts-header h2 {
+        font-size: 26px;
+    }
+}
+
+/* Mobile: 1 column */
+@media (max-width: 768px) {
+    .accounts-container .bank-accounts-grid,
+    .accounts-container .bank-accounts-filter {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 576px) {
+    .accounts-container,
+    .account-details-container {
+        padding: 12px;
+    }
+
+    .accounts-container .accounts-header {
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .accounts-container .accounts-header h2 {
+        font-size: 23px;
+    }
+
+    .accounts-container .accounts-header p {
+        font-size: 13px;
+    }
+
+    .accounts-container .bank-account-card {
+        padding: 20px;
+        min-height: 280px;
+    }
+
+    .accounts-container .bank-account-card h3 {
+        font-size: 26px;
+    }
+}
+
+/* ==========================================
+   10. ACCESSIBILITY
+========================================== */
+
+.accounts-container .btn:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .accounts-container .bank-account-card {
+        transition: none;
+    }
+
+    .accounts-container .bank-account-card:hover {
+        transform: none;
+    }
+}

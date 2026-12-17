@@ -1,0 +1,572 @@
+/* ==========================================
+   MITRA BANK - CUSTOMER LAYOUT
+========================================== */
+
+.customer-layout {
+    --customer-navbar-height: 76px;
+    --customer-sidebar-width: 250px;
+
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    background: #020617;
+    box-sizing: border-box;
+}
+
+/* ==========================================
+   NAVBAR
+========================================== */
+
+.customer-layout .customer-navbar {
+    height: var(--customer-navbar-height);
+    min-height: var(--customer-navbar-height);
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+
+    padding: 15px 28px;
+
+    background: linear-gradient(
+        110deg,
+        #020617,
+        #0f172a,
+        #172554
+    );
+
+    color: #ffffff;
+
+    position: sticky;
+    top: 0;
+    z-index: 1050;
+
+    box-sizing: border-box;
+
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+/* Bank branding */
+
+.navbar-brand-section {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.bank-logo {
+    font-size: 32px;
+    color: #93c5fd;
+}
+
+.customer-navbar h4 {
+    margin: 0;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.customer-navbar small {
+    color: #cbd5e1;
+    font-size: 12px;
+}
+
+/* Navbar user */
+
+.navbar-user-section,
+.navbar-user {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.user-icon {
+    font-size: 30px;
+    color: #93c5fd;
+}
+
+.navbar-user-details,
+.user-details {
+    display: flex;
+    flex-direction: column;
+    color: #ffffff;
+}
+
+/* Logout button */
+
+.customer-navbar :is(
+    .navbar-logout-button,
+    .logout-button,
+    .logout-btn
+) {
+    background: rgba(255, 255, 255, 0.08);
+
+    color: #ffffff;
+
+    border: 1px solid #64748b;
+    border-radius: 9px;
+
+    padding: 9px 15px;
+
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.customer-navbar :is(
+    .navbar-logout-button,
+    .logout-button,
+    .logout-btn
+):hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
+/* ==========================================
+   CUSTOMER BODY
+========================================== */
+
+.customer-layout .customer-body {
+    display: flex;
+    flex: 1;
+
+    width: 100%;
+    min-width: 0;
+
+    align-items: stretch;
+
+    background: #101e36;
+}
+
+/* ==========================================
+   DARK SIDEBAR
+========================================== */
+
+.customer-layout .customer-sidebar {
+    width: var(--customer-sidebar-width);
+
+    flex: 0 0 var(--customer-sidebar-width);
+
+    display: flex;
+    flex-direction: column;
+
+    padding: 25px 15px;
+
+    background: linear-gradient(
+        180deg,
+        #0b1426,
+        #132744,
+        #172554
+    );
+
+    color: #ffffff;
+
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+
+    box-sizing: border-box;
+
+    z-index: 10;
+}
+
+/* Sidebar heading */
+
+.customer-sidebar :is(
+    .sidebar-heading,
+    .sidebar-title,
+    h5,
+    h6
+) {
+    color: #cbd5e1;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    letter-spacing: 1.5px;
+
+    margin: 5px 12px 25px;
+}
+
+/* Sidebar menu */
+
+.customer-sidebar .sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* Sidebar links */
+
+.customer-sidebar .sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    width: 100%;
+    padding: 14px 12px;
+
+    background: transparent;
+
+    color: #e2e8f0;
+
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    text-decoration: none;
+    text-align: left;
+
+    font-size: 14px;
+    font-weight: 500;
+
+    box-sizing: border-box;
+
+    transition: background 0.2s ease;
+}
+
+.customer-sidebar .sidebar-link i {
+    font-size: 20px;
+    color: #93c5fd;
+    flex-shrink: 0;
+}
+
+/* Sidebar hover */
+
+.customer-sidebar
+.sidebar-link:not(.active):not(.sidebar-disabled):not(:disabled):hover {
+    background: rgba(255, 255, 255, 0.10);
+    color: #ffffff;
+}
+
+/* Active navigation */
+
+.customer-sidebar .sidebar-link.active {
+    background: linear-gradient(
+        135deg,
+        #2563eb,
+        #1d4ed8
+    );
+
+    color: #ffffff;
+
+    border-color: rgba(147, 197, 253, 0.40);
+
+    font-weight: 600;
+
+    box-shadow: 0 5px 18px rgba(37, 99, 235, 0.25);
+}
+
+.customer-sidebar .sidebar-link.active i {
+    color: #ffffff;
+}
+
+/* Disabled navigation */
+
+.customer-sidebar .sidebar-disabled,
+.customer-sidebar .sidebar-link:disabled {
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+.customer-sidebar .sidebar-disabled i {
+    color: #94a3b8;
+}
+
+.customer-sidebar .sidebar-disabled small {
+    margin-left: auto;
+
+    font-size: 10px;
+
+    background: rgba(255, 255, 255, 0.10);
+
+    color: #cbd5e1;
+
+    padding: 4px 6px;
+    border-radius: 5px;
+}
+
+/* Sidebar bottom */
+
+.customer-sidebar .sidebar-bottom {
+    margin-top: auto;
+
+    padding-top: 20px;
+
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+/* Sidebar logout */
+
+.customer-sidebar .sidebar-logout {
+    color: #fca5a5;
+
+    background: rgba(239, 68, 68, 0.08);
+
+    border: 1px solid rgba(239, 68, 68, 0.15);
+
+    border-radius: 10px;
+
+    cursor: pointer;
+}
+
+.customer-sidebar .sidebar-logout i {
+    color: #fca5a5;
+}
+
+.customer-sidebar .sidebar-logout:hover {
+    background: rgba(239, 68, 68, 0.20);
+    color: #ffffff;
+}
+
+/* ==========================================
+   MAIN CONTENT
+========================================== */
+
+.customer-layout .customer-main {
+    flex: 1 1 0;
+
+    width: auto;
+    min-width: 0;
+
+    padding: 30px;
+
+    position: relative;
+
+    box-sizing: border-box;
+
+    background-color: #0b2145;
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    background-attachment: scroll;
+
+    background-origin: padding-box;
+    background-clip: padding-box;
+
+    border-radius: 0;
+}
+
+/* ==========================================
+   STICKY DESKTOP SIDEBAR
+========================================== */
+
+@media (min-width: 992px) {
+
+    .customer-layout .customer-sidebar {
+        position: sticky;
+
+        top: var(--customer-navbar-height);
+
+        height: calc(
+            100vh - var(--customer-navbar-height)
+        );
+
+        height: calc(
+            100dvh - var(--customer-navbar-height)
+        );
+
+        align-self: flex-start;
+
+        overflow-y: auto;
+        overflow-x: hidden;
+
+        scrollbar-width: thin;
+
+        scrollbar-color: #334155 transparent;
+    }
+}
+
+/* Sidebar scrollbar */
+
+.customer-sidebar::-webkit-scrollbar {
+    width: 5px;
+}
+
+.customer-sidebar::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 10px;
+}
+
+/* ==========================================
+   FOOTER
+========================================== */
+
+.customer-footer {
+    background: #020617;
+
+    color: #cbd5e1;
+
+    padding: 16px;
+
+    text-align: center;
+
+    font-size: 13px;
+
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+/* ==========================================
+   MOBILE CONTROLS
+========================================== */
+
+.mobile-menu-button,
+.mobile-menu-btn {
+    display: none;
+
+    background: transparent;
+    border: none;
+
+    color: #ffffff;
+
+    font-size: 28px;
+
+    cursor: pointer;
+}
+
+.sidebar-overlay {
+    display: none;
+}
+
+/* Keyboard accessibility */
+
+.customer-layout :is(
+    button,
+    a
+):focus-visible {
+    outline: 3px solid #60a5fa;
+    outline-offset: 3px;
+}
+
+/* ==========================================
+   TABLET RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 991.98px) {
+
+    .mobile-menu-button,
+    .mobile-menu-btn {
+        display: block;
+    }
+
+    .customer-layout .customer-navbar {
+        padding: 12px 15px;
+    }
+
+    .customer-layout .customer-sidebar {
+        position: fixed;
+
+        top: var(--customer-navbar-height);
+        bottom: 0;
+        left: 0;
+
+        width: 250px;
+        max-width: 85vw;
+
+        height: auto;
+
+        z-index: 1040;
+
+        transform: translateX(-100%);
+
+        visibility: hidden;
+
+        overflow-y: auto;
+
+        transition: transform 0.25s ease;
+    }
+
+    .customer-layout .customer-sidebar.sidebar-open {
+        transform: translateX(0);
+        visibility: visible;
+    }
+
+    .sidebar-overlay {
+        display: block;
+
+        position: fixed;
+
+        inset: var(--customer-navbar-height) 0 0 0;
+
+        background: rgba(2, 6, 23, 0.65);
+
+        border: none;
+
+        z-index: 1030;
+    }
+
+    .customer-layout .customer-main {
+        width: 100%;
+        padding: 15px;
+    }
+
+    .navbar-user-details,
+    .user-details {
+        display: none;
+    }
+}
+
+/* ==========================================
+   MOBILE RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 576px) {
+
+    .customer-layout {
+        --customer-navbar-height: 65px;
+    }
+
+    .customer-layout .customer-navbar {
+        padding: 10px 12px;
+        gap: 8px;
+    }
+
+    .navbar-brand-section {
+        gap: 8px;
+    }
+
+    .customer-navbar h4 {
+        font-size: 18px;
+    }
+
+    .customer-navbar small {
+        display: none;
+    }
+
+    .bank-logo {
+        font-size: 24px;
+    }
+
+    .user-icon {
+        display: none;
+    }
+
+    .navbar-user-section {
+        gap: 8px;
+    }
+
+    .customer-navbar .navbar-logout-button {
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    .customer-layout .customer-main {
+        padding: 10px;
+    }
+
+    .customer-footer {
+        font-size: 11px;
+    }
+}
+
+/* Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .customer-sidebar,
+    .sidebar-link {
+        transition: none;
+    }
+}

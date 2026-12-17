@@ -1,0 +1,372 @@
+/* ==========================================
+   MITRA BANK - TRANSACTION HISTORY
+========================================== */
+
+.customer-main .transactions-container {
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+    color: #ffffff;
+    box-sizing: border-box;
+}
+
+/* Page Header */
+
+.customer-main .transactions-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.customer-main .transactions-header h2 {
+    color: #ffffff !important;
+    font-size: 30px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.customer-main .transactions-header p {
+    color: #bfdbfe !important;
+    margin: 0;
+}
+
+/* Glass Cards */
+
+.customer-main .transaction-count-card,
+.customer-main .transaction-filter-card,
+.customer-main .transaction-card,
+.customer-main .transaction-details-card,
+.customer-main .transaction-empty {
+
+    background: rgba(8, 25, 55, 0.76) !important;
+
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+
+    border: 1px solid rgba(147, 197, 253, 0.30);
+
+    border-radius: 18px;
+
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+
+    color: #ffffff;
+}
+
+/* Transaction Count */
+
+.customer-main .transaction-count-card {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 25px;
+    margin-bottom: 20px;
+}
+
+.customer-main .transaction-count-card i {
+    font-size: 35px;
+    color: #93c5fd;
+}
+
+.customer-main .transaction-count-card p {
+    color: #bfdbfe !important;
+    margin-bottom: 8px;
+}
+
+.customer-main .transaction-count-card h2 {
+    color: #ffffff !important;
+    margin: 0;
+    font-weight: 700;
+}
+
+/* Transaction Filters */
+
+.customer-main .transaction-filter-card {
+    padding: 25px;
+    margin-bottom: 25px;
+}
+
+.customer-main .transaction-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.customer-main .transaction-filter-card label {
+    display: block;
+    color: #e2e8f0;
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+/* Transparent Input Fields */
+
+.customer-main.banking-page
+.transaction-filter-card .form-control,
+
+.customer-main.banking-page
+.transaction-filter-card .form-select {
+
+    width: 100%;
+    min-height: 46px;
+
+    background-color: rgba(255, 255, 255, 0.08) !important;
+
+    color: #ffffff !important;
+
+    border: 1px solid rgba(147, 197, 253, 0.35);
+
+    border-radius: 10px;
+
+    color-scheme: dark;
+}
+
+.customer-main .transaction-filter-card option {
+    background: #132744;
+    color: #ffffff;
+}
+
+/* Transaction List */
+
+.customer-main .transaction-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* Individual Transaction */
+
+.customer-main .transaction-card {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 24px;
+}
+
+/* Transaction Icons */
+
+.customer-main .transaction-icon {
+    width: 55px;
+    height: 55px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 24px;
+}
+
+.customer-main .credit-icon {
+    background: rgba(34, 197, 94, 0.15);
+    color: #86efac;
+}
+
+.customer-main .debit-icon {
+    background: rgba(239, 68, 68, 0.15);
+    color: #fca5a5;
+}
+
+.customer-main .internal-icon {
+    background: rgba(59, 130, 246, 0.15);
+    color: #93c5fd;
+}
+
+/* Transaction Information */
+
+.customer-main .transaction-information {
+    flex: 1;
+    min-width: 0;
+}
+
+.customer-main .transaction-information h5 {
+    color: #ffffff !important;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.customer-main .transaction-information p {
+    color: #cbd5e1 !important;
+    font-size: 13px;
+    margin-bottom: 5px;
+    overflow-wrap: anywhere;
+}
+
+.customer-main .transaction-information small {
+    color: #bfdbfe !important;
+}
+
+/* Amount */
+
+.customer-main .transaction-amount-section {
+    min-width: 130px;
+    text-align: right;
+}
+
+.customer-main .credit-amount {
+    color: #86efac !important;
+    font-weight: 700;
+}
+
+.customer-main .debit-amount {
+    color: #fca5a5 !important;
+    font-weight: 700;
+}
+
+.customer-main .internal-amount {
+    color: #93c5fd !important;
+    font-weight: 700;
+}
+
+/* Pagination */
+
+.customer-main .transaction-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-top: 25px;
+    color: #ffffff;
+}
+
+/* Empty and Loading State */
+
+.customer-main .transaction-empty {
+    padding: 50px 20px;
+    text-align: center;
+}
+
+.customer-main .transaction-empty i {
+    font-size: 45px;
+    color: #93c5fd;
+}
+
+.customer-main .transaction-empty h4 {
+    color: #ffffff !important;
+    margin-top: 15px;
+}
+
+.customer-main .transaction-empty p {
+    color: #bfdbfe !important;
+}
+
+/* Transaction Details */
+
+.customer-main .transaction-details-container {
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.customer-main .transaction-details-card {
+    padding: 30px;
+}
+
+.customer-main .transaction-details-banner {
+    padding: 30px;
+    margin-bottom: 20px;
+    border-radius: 15px;
+    text-align: center;
+
+    background: linear-gradient(
+        135deg,
+        #0f172a,
+        #1d4ed8
+    );
+}
+
+.customer-main .transaction-details-banner i {
+    font-size: 35px;
+    color: #93c5fd;
+}
+
+.customer-main .transaction-details-banner p {
+    color: #bfdbfe !important;
+    margin-top: 12px;
+}
+
+.customer-main .transaction-details-banner h1 {
+    color: #ffffff !important;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.customer-main .transaction-detail-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 18px 0;
+    border-bottom: 1px solid rgba(147, 197, 253, 0.20);
+}
+
+.customer-main .transaction-detail-row:last-child {
+    border-bottom: none;
+}
+
+.customer-main .transaction-detail-row span {
+    color: #cbd5e1 !important;
+}
+
+.customer-main .transaction-detail-row strong {
+    color: #ffffff !important;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+/* Tablet */
+
+@media (max-width: 991px) {
+
+    .customer-main .transaction-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .customer-main .transaction-card {
+        flex-wrap: wrap;
+    }
+
+}
+
+/* Mobile */
+
+@media (max-width: 576px) {
+
+    .customer-main .transactions-container,
+    .customer-main .transaction-details-container {
+        padding: 8px;
+    }
+
+    .customer-main .transactions-header h2 {
+        font-size: 24px;
+    }
+
+    .customer-main .transaction-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .customer-main .transaction-card {
+        padding: 18px;
+        gap: 12px;
+    }
+
+    .customer-main .transaction-amount-section {
+        width: 100%;
+        text-align: left;
+        min-width: 0;
+    }
+
+    .customer-main .transaction-card .btn {
+        width: 100%;
+    }
+
+    .customer-main .transaction-details-card {
+        padding: 18px;
+    }
+
+}

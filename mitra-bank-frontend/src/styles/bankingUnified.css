@@ -1,0 +1,1304 @@
+/* ==========================================
+   MITRA BANK - UNIFIED DESIGN SYSTEM
+========================================== */
+
+/* ==========================================
+   1. COMMON DESIGN VARIABLES
+========================================== */
+
+.customer-layout {
+
+    --customer-navbar-height: 68px;
+    --customer-sidebar-width: 230px;
+
+    --bank-page-width: 1400px;
+    --bank-page-padding: 24px;
+
+    --bank-primary: #2563eb;
+    --bank-secondary: #1d4ed8;
+
+    --bank-white: #ffffff;
+    --bank-text: #f1f5f9;
+    --bank-muted: #cbd5e1;
+
+    --bank-glass: rgba(8, 27, 55, 0.78);
+    --bank-input: rgba(30, 58, 90, 0.70);
+
+    --bank-border: rgba(147, 197, 253, 0.30);
+
+    --bank-radius: 16px;
+    --bank-gap: 16px;
+
+    width: 100%;
+    min-height: 100vh;
+
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+
+    color: var(--bank-text);
+}
+
+.customer-layout,
+.customer-layout * {
+    box-sizing: border-box;
+}
+
+/* ==========================================
+   2. COMMON NAVBAR
+========================================== */
+
+.customer-layout .customer-navbar {
+
+    height: var(--customer-navbar-height);
+    min-height: var(--customer-navbar-height);
+
+    padding: 10px 24px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+
+    position: sticky;
+    top: 0;
+    z-index: 1050;
+
+    background: linear-gradient(
+        110deg,
+        #020617,
+        #0f172a,
+        #172554
+    );
+
+    color: #ffffff;
+}
+
+.customer-layout .customer-navbar h4 {
+    font-size: 21px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.customer-layout .customer-navbar small {
+    font-size: 11px;
+    color: #cbd5e1;
+}
+
+.customer-layout .bank-logo {
+    font-size: 29px;
+}
+
+.customer-layout .user-icon {
+    font-size: 27px;
+}
+
+.customer-layout .navbar-user-section,
+.customer-layout .navbar-user {
+    gap: 12px;
+}
+
+/* ==========================================
+   3. COMMON SIDEBAR
+========================================== */
+
+.customer-layout .customer-sidebar {
+
+    width: var(--customer-sidebar-width);
+
+    flex: 0 0 var(--customer-sidebar-width);
+
+    padding: 22px 12px;
+
+    background: linear-gradient(
+        180deg,
+        #0f172a,
+        #142b4a,
+        #172554
+    );
+
+    color: #ffffff;
+}
+
+.customer-layout .sidebar-heading,
+.customer-layout .sidebar-title {
+
+    font-size: 11px;
+    font-weight: 700;
+
+    letter-spacing: 1.2px;
+
+    margin: 5px 12px 22px;
+}
+
+.customer-layout .sidebar-menu {
+    gap: 8px;
+}
+
+.customer-layout .customer-sidebar .sidebar-link {
+
+    min-height: 48px;
+
+    padding: 12px 14px;
+
+    font-size: 14px;
+    font-weight: 500;
+
+    border-radius: 10px;
+
+    gap: 12px;
+}
+
+.customer-layout .customer-sidebar .sidebar-link i {
+    font-size: 19px;
+}
+
+.customer-layout .customer-sidebar .sidebar-link.active {
+
+    background: linear-gradient(
+        135deg,
+        #2563eb,
+        #1d4ed8
+    );
+
+    color: #ffffff;
+}
+
+/* Desktop sticky sidebar */
+
+@media (min-width: 992px) {
+
+    .customer-layout .customer-sidebar {
+
+        position: sticky;
+
+        top: var(--customer-navbar-height);
+
+        height: calc(
+            100vh - var(--customer-navbar-height)
+        );
+
+        height: calc(
+            100dvh - var(--customer-navbar-height)
+        );
+
+        align-self: flex-start;
+
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+}
+
+/* ==========================================
+   4. CUSTOMER BODY
+========================================== */
+
+.customer-layout .customer-body {
+
+    display: flex;
+
+    flex: 1;
+
+    width: 100%;
+    min-width: 0;
+
+    align-items: stretch;
+}
+
+.customer-layout .customer-main.banking-page {
+
+    flex: 1 1 0;
+
+    width: auto;
+    min-width: 0;
+
+    min-height: calc(
+        100vh - var(--customer-navbar-height)
+    );
+
+    padding: var(--bank-page-padding) !important;
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    border-radius: 0;
+
+    color: var(--bank-text);
+}
+
+/* ==========================================
+   5. COMMON PAGE CONTAINERS
+========================================== */
+
+.customer-layout .customer-main :is(
+    .dashboard-container,
+    .accounts-container,
+    .beneficiaries-container,
+    .transfer-container,
+    .transactions-container,
+    .account-details-container,
+    .add-beneficiary-container,
+    .edit-beneficiary-container,
+    .beneficiary-form-container,
+    .bank-page
+) {
+
+    width: 100%;
+
+    max-width: var(--bank-page-width) !important;
+
+    margin: 0 auto !important;
+
+    padding: 0 !important;
+
+    background: transparent;
+
+    color: var(--bank-text);
+}
+
+/* ==========================================
+   6. COMMON PAGE HEADERS
+========================================== */
+
+.customer-layout .customer-main :is(
+    .dashboard-header,
+    .accounts-header,
+    .beneficiaries-header,
+    .transfer-header,
+    .transactions-header,
+    .bank-page-header
+) {
+
+    display: flex !important;
+
+    flex-direction: row;
+
+    align-items: center;
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+
+    gap: 16px;
+
+    margin: 0 0 24px !important;
+
+    padding: 0;
+}
+
+.customer-layout .customer-main :is(
+    .dashboard-header,
+    .accounts-header,
+    .beneficiaries-header,
+    .transfer-header,
+    .transactions-header,
+    .bank-page-header
+) :is(h1, h2) {
+
+    color: #ffffff !important;
+
+    font-size: 26px !important;
+    font-weight: 700;
+
+    line-height: 1.3;
+
+    margin: 0 0 6px;
+}
+
+.customer-layout .customer-main :is(
+    .dashboard-header,
+    .accounts-header,
+    .beneficiaries-header,
+    .transfer-header,
+    .transactions-header,
+    .bank-page-header
+) p {
+
+    color: #dbeafe !important;
+
+    font-size: 14px !important;
+
+    line-height: 1.6;
+
+    margin: 0;
+}
+
+/* ==========================================
+   7. COMMON TRANSPARENT GLASS CARDS
+========================================== */
+
+.customer-layout .customer-main :is(
+    .summary-card,
+    .account-card,
+    .account-detail-card,
+    .account-details-card,
+    .beneficiary-card,
+    .transfer-card,
+    .transaction-card,
+    .transactions-card,
+    .beneficiary-form-card,
+    .add-beneficiary-card,
+    .edit-beneficiary-card,
+    .bank-glass-card
+) {
+
+    background: var(--bank-glass) !important;
+
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+
+    color: #ffffff !important;
+
+    border: 1px solid var(--bank-border) !important;
+
+    border-radius: var(--bank-radius) !important;
+
+    padding: 22px !important;
+
+    box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.20),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+
+    min-width: 0;
+}
+
+/* ==========================================
+   8. COMMON TEXT VISIBILITY
+========================================== */
+
+.customer-layout .customer-main :is(
+    .summary-card,
+    .account-card,
+    .account-detail-card,
+    .account-details-card,
+    .beneficiary-card,
+    .transfer-card,
+    .transaction-card,
+    .bank-glass-card
+) :is(
+    h1, h2, h3, h4, h5, h6,
+    strong, b,
+    .text-dark,
+    .account-number,
+    .account-balance,
+    .beneficiary-name,
+    .beneficiary-account-number
+) {
+
+    color: #ffffff !important;
+
+    overflow-wrap: anywhere;
+}
+
+.customer-layout .customer-main :is(
+    .summary-card,
+    .account-card,
+    .beneficiary-card,
+    .transfer-card,
+    .bank-glass-card
+) :is(
+    p,
+    small,
+    label,
+    .text-muted,
+    .text-secondary,
+    .form-text
+) {
+
+    color: #dbeafe !important;
+
+    font-size: 14px;
+
+    line-height: 1.6;
+}
+
+.customer-layout .customer-main :is(
+    .account-card,
+    .beneficiary-card
+) h5 {
+
+    font-size: 18px !important;
+
+    font-weight: 600;
+
+    margin: 12px 0 8px;
+}
+
+/* Semantic status colors */
+
+.customer-layout .customer-main .text-success {
+    color: #86efac !important;
+}
+
+.customer-layout .customer-main .text-danger {
+    color: #fca5a5 !important;
+}
+
+.customer-layout .customer-main .text-warning {
+    color: #fde68a !important;
+}
+
+/* ==========================================
+   9. COMMON SEARCH AND FILTER PANELS
+========================================== */
+
+.customer-layout .customer-main :is(
+    .account-filter,
+    .account-filters,
+    .accounts-filter,
+    .accounts-filters,
+    .beneficiary-filter,
+    .beneficiary-filters,
+    .beneficiaries-filter,
+    .beneficiaries-filters,
+    .beneficiary-filter-card,
+    .filter-card,
+    .filter-section,
+    .transaction-filters,
+    .search-card,
+    .bank-filter-panel
+) {
+
+    width: 100%;
+
+    padding: 18px !important;
+
+    margin-bottom: 20px;
+
+    background: var(--bank-glass) !important;
+
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+
+    border: 1px solid var(--bank-border);
+
+    border-radius: var(--bank-radius);
+
+    color: #ffffff;
+}
+
+/* ==========================================
+   10. COMMON INPUTS AND DROPDOWNS
+========================================== */
+
+.customer-layout .customer-main :is(
+    .form-control,
+    .form-select
+) {
+
+    width: 100%;
+
+    min-height: 44px;
+
+    padding: 10px 14px;
+
+    background-color: var(--bank-input) !important;
+
+    color: #ffffff !important;
+
+    border: 1px solid var(--bank-border);
+
+    border-radius: 9px;
+
+    font-size: 14px !important;
+
+    box-shadow: none;
+}
+
+.customer-layout .customer-main
+.form-control::placeholder {
+
+    color: #cbd5e1 !important;
+
+    opacity: 1;
+}
+
+.customer-layout .customer-main :is(
+    .form-control,
+    .form-select
+):focus {
+
+    background-color: rgba(15, 35, 65, 0.95) !important;
+
+    border-color: #60a5fa;
+
+    color: #ffffff !important;
+
+    box-shadow: 0 0 0 3px rgba(
+        96, 165, 250, 0.18
+    );
+}
+
+.customer-layout .customer-main .form-select {
+
+    color-scheme: dark;
+
+    padding-right: 38px;
+
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+.customer-layout .customer-main select option {
+
+    background: #142744;
+
+    color: #ffffff;
+}
+
+.customer-layout .customer-main .input-group-text {
+
+    background: var(--bank-input);
+
+    color: #ffffff;
+
+    border-color: var(--bank-border);
+}
+
+.customer-layout .customer-main .form-label {
+
+    color: #ffffff !important;
+
+    font-size: 14px;
+
+    font-weight: 600;
+
+    margin-bottom: 8px;
+}
+
+/* ==========================================
+   11. COMMON BUTTONS
+========================================== */
+
+.customer-layout .customer-main .btn {
+
+    min-height: 42px;
+
+    padding: 10px 16px;
+
+    border-radius: 9px;
+
+    font-size: 14px !important;
+
+    font-weight: 600;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.customer-layout .customer-main .btn-primary {
+
+    background: linear-gradient(
+        135deg,
+        #2563eb,
+        #1d4ed8
+    );
+
+    color: #ffffff !important;
+
+    border: 1px solid #3b82f6;
+
+    box-shadow: 0 4px 12px rgba(
+        37, 99, 235, 0.25
+    );
+}
+
+.customer-layout .customer-main .btn-primary:hover {
+
+    background: #1d4ed8;
+}
+
+.customer-layout .customer-main .btn-outline-primary {
+
+    color: #bfdbfe !important;
+
+    background: rgba(37, 99, 235, 0.10);
+
+    border: 1px solid #60a5fa;
+}
+
+.customer-layout .customer-main
+.btn-outline-primary:hover {
+
+    background: #2563eb;
+
+    color: #ffffff !important;
+}
+
+.customer-layout .customer-main .btn-outline-danger {
+
+    color: #fca5a5 !important;
+
+    background: rgba(239, 68, 68, 0.08);
+
+    border: 1px solid #f87171;
+}
+
+.customer-layout .customer-main
+.btn-outline-danger:hover {
+
+    background: #b91c1c;
+
+    color: #ffffff !important;
+}
+
+.customer-layout .customer-main .btn-outline-success {
+
+    color: #86efac !important;
+
+    background: rgba(22, 163, 74, 0.08);
+
+    border: 1px solid #4ade80;
+}
+
+.customer-layout .customer-main
+.btn-outline-success:hover {
+
+    background: #15803d;
+
+    color: #ffffff !important;
+}
+
+.customer-layout .customer-main .btn:disabled {
+
+    opacity: 0.60;
+
+    cursor: not-allowed;
+}
+
+/* ==========================================
+   12. DASHBOARD BALANCE BANNER
+========================================== */
+
+.customer-layout .dashboard-container .balance-card {
+
+    min-height: 190px;
+
+    padding: 24px !important;
+
+    margin-bottom: 20px;
+
+    border-radius: var(--bank-radius);
+
+    border: 1px solid var(--bank-border);
+
+    background-size: cover;
+    background-position: center;
+
+    color: #ffffff;
+}
+
+.customer-layout .dashboard-container .balance-card h1 {
+
+    font-size: 32px !important;
+
+    font-weight: 700;
+
+    margin: 8px 0;
+}
+
+.customer-layout .dashboard-container .balance-card h3 {
+
+    font-size: 23px !important;
+
+    font-weight: 700;
+}
+
+.customer-layout .dashboard-container .balance-card p {
+
+    font-size: 14px !important;
+
+    margin-bottom: 8px;
+
+    color: #dbeafe !important;
+}
+
+.customer-layout .dashboard-container .balance-card hr {
+
+    margin: 14px 0;
+
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+/* ==========================================
+   13. DASHBOARD SUMMARY CARDS
+========================================== */
+
+.customer-layout .dashboard-container .summary-card {
+
+    width: 100%;
+
+    height: 100%;
+
+    min-height: 120px;
+
+    padding: 18px !important;
+}
+
+.customer-layout .dashboard-container .summary-card i {
+
+    font-size: 25px !important;
+
+    margin-bottom: 10px;
+}
+
+.customer-layout .dashboard-container .summary-card p {
+
+    font-size: 13px !important;
+
+    margin-bottom: 5px;
+}
+
+.customer-layout .dashboard-container .summary-card h3 {
+
+    font-size: 26px !important;
+
+    font-weight: 700;
+
+    margin: 0;
+}
+
+/* ==========================================
+   14. COMMON RESPONSIVE CARD GRIDS
+========================================== */
+
+/* Dashboard: four cards */
+
+.customer-layout .bank-summary-grid {
+
+    display: grid !important;
+
+    grid-template-columns: repeat(
+        4, minmax(0, 1fr)
+    );
+
+    gap: var(--bank-gap);
+
+    margin: 0 0 24px !important;
+}
+
+/* Accounts: three cards */
+
+.customer-layout .bank-accounts-grid {
+
+    display: grid !important;
+
+    grid-template-columns: repeat(
+        3, minmax(0, 1fr)
+    );
+
+    gap: var(--bank-gap);
+
+    margin: 0 !important;
+}
+
+/* Beneficiaries: two cards */
+
+.customer-layout .bank-beneficiaries-grid {
+
+    display: grid !important;
+
+    grid-template-columns: repeat(
+        2, minmax(0, 1fr)
+    );
+
+    gap: var(--bank-gap);
+
+    margin: 0 !important;
+}
+
+/* Reset Bootstrap column sizing
+   only inside our custom grids */
+
+.customer-layout :is(
+    .bank-summary-grid,
+    .bank-accounts-grid,
+    .bank-beneficiaries-grid,
+    .bank-filter-grid
+) > * {
+
+    width: 100% !important;
+
+    max-width: 100% !important;
+
+    min-width: 0;
+
+    padding: 0 !important;
+
+    margin: 0 !important;
+}
+
+/* ==========================================
+   15. ACCOUNT AND BENEFICIARY CARDS
+========================================== */
+
+.customer-layout .customer-main :is(
+    .account-card,
+    .beneficiary-card
+) {
+
+    display: flex;
+
+    flex-direction: column;
+
+    height: 100%;
+
+    min-height: 250px;
+
+    gap: 6px;
+}
+
+.customer-layout .customer-main .account-card i,
+.customer-layout .customer-main .beneficiary-card
+.bi-person-circle {
+
+    color: #93c5fd;
+
+    font-size: 26px;
+}
+
+.customer-layout .customer-main .account-card
+.account-balance {
+
+    font-size: 26px !important;
+
+    font-weight: 700;
+}
+
+.customer-layout .customer-main :is(
+    .account-card,
+    .beneficiary-card
+) hr {
+
+    margin: 12px 0;
+
+    border-color: var(--bank-border);
+
+    opacity: 1;
+}
+
+.customer-layout .customer-main :is(
+    .account-actions,
+    .beneficiary-actions,
+    .bank-card-actions
+) {
+
+    display: flex;
+
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    margin-top: auto;
+
+    padding-top: 12px;
+}
+
+.customer-layout .customer-main :is(
+    .account-actions,
+    .beneficiary-actions,
+    .bank-card-actions
+) > * {
+
+    flex: 1 1 100px;
+}
+
+/* ==========================================
+   16. COMMON FILTER GRID
+========================================== */
+
+.customer-layout .bank-filter-grid {
+
+    display: grid !important;
+
+    grid-template-columns:
+        minmax(0, 2fr)
+        minmax(0, 1fr)
+        minmax(110px, 0.5fr);
+
+    gap: 12px;
+
+    align-items: center;
+
+    margin: 0 !important;
+}
+
+.customer-layout .bank-filter-grid .btn {
+
+    width: 100%;
+
+    min-height: 44px;
+}
+
+/* Accounts filter without refresh */
+
+.customer-layout .bank-filter-grid.two-columns {
+
+    grid-template-columns:
+        minmax(0, 2fr)
+        minmax(0, 1fr);
+}
+
+/* ==========================================
+   17. FUND TRANSFER
+========================================== */
+
+/* Heading uses the common page width */
+
+.customer-layout .transfer-container {
+
+    max-width: var(--bank-page-width) !important;
+}
+
+/* Form remains compact and centered */
+
+.customer-layout .transfer-container .transfer-card {
+
+    width: 100%;
+
+    max-width: 760px;
+
+    margin: 0 auto;
+
+    padding: 24px !important;
+}
+
+.customer-layout .transfer-container .transfer-balance {
+
+    min-height: 110px;
+
+    padding: 20px !important;
+
+    margin-bottom: 22px;
+
+    border-radius: 12px;
+
+    color: #ffffff;
+
+    background-size: cover;
+    background-position: center;
+}
+
+.customer-layout .transfer-container .transfer-balance h1 {
+
+    font-size: 32px !important;
+
+    font-weight: 700;
+
+    margin: 6px 0 0;
+}
+
+.customer-layout .transfer-container .transfer-balance p {
+
+    font-size: 14px !important;
+
+    margin-bottom: 5px;
+}
+
+.customer-layout .transfer-container .transfer-card .mb-3 {
+
+    margin-bottom: 16px !important;
+}
+
+.customer-layout .transfer-container .transfer-card .mb-4 {
+
+    margin-bottom: 18px !important;
+}
+
+/* Transfer summary */
+
+.customer-layout .transfer-container .transfer-summary {
+
+    background: rgba(30, 58, 90, 0.50) !important;
+
+    border: 1px solid var(--bank-border);
+
+    border-radius: 12px;
+
+    padding: 16px;
+
+    color: #ffffff;
+}
+
+.customer-layout .transfer-container .transfer-summary
+:is(span, strong, p) {
+
+    color: #f1f5f9;
+}
+
+.customer-layout .transfer-container .transfer-summary
+.text-success {
+
+    color: #86efac !important;
+}
+
+.customer-layout .transfer-container .transfer-detail-row {
+
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    padding: 12px 0;
+
+    border-bottom: 1px solid var(--bank-border);
+}
+
+/* ==========================================
+   18. ADD AND EDIT BENEFICIARY FORMS
+========================================== */
+
+.customer-layout .customer-main :is(
+    .beneficiary-form-card,
+    .add-beneficiary-card,
+    .edit-beneficiary-card
+) {
+
+    width: 100%;
+
+    max-width: 760px;
+
+    margin: 0 auto;
+}
+
+/* ==========================================
+   19. STATUS BADGES
+========================================== */
+
+.customer-layout .customer-main .badge {
+
+    font-size: 11px;
+
+    font-weight: 600;
+
+    padding: 6px 10px;
+
+    border-radius: 6px;
+}
+
+.customer-layout .customer-main .badge.bg-success {
+
+    background: #166534 !important;
+
+    color: #ffffff !important;
+}
+
+.customer-layout .customer-main .badge.bg-danger {
+
+    background: #b91c1c !important;
+
+    color: #ffffff !important;
+}
+
+.customer-layout .customer-main .badge.bg-secondary {
+
+    background: #475569 !important;
+
+    color: #ffffff !important;
+}
+
+/* ==========================================
+   20. COMMON FOOTER
+========================================== */
+
+.customer-layout .customer-footer {
+
+    padding: 14px 20px;
+
+    background: #020617;
+
+    color: #cbd5e1;
+
+    font-size: 12px;
+
+    text-align: center;
+
+    border-top: 1px solid var(--bank-border);
+}
+
+/* ==========================================
+   21. TABLET RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 1199.98px) {
+
+    .customer-layout .bank-summary-grid {
+
+        grid-template-columns: repeat(
+            2, minmax(0, 1fr)
+        );
+    }
+
+    .customer-layout .bank-accounts-grid {
+
+        grid-template-columns: repeat(
+            2, minmax(0, 1fr)
+        );
+    }
+}
+
+@media (max-width: 991.98px) {
+
+    .customer-layout {
+
+        --bank-page-padding: 18px;
+    }
+
+    .customer-layout .customer-sidebar {
+
+        position: fixed;
+
+        top: var(--customer-navbar-height);
+
+        bottom: 0;
+        left: 0;
+
+        width: var(--customer-sidebar-width);
+
+        max-width: 85vw;
+
+        height: auto;
+
+        z-index: 1040;
+
+        transform: translateX(-100%);
+
+        visibility: hidden;
+
+        overflow-y: auto;
+    }
+
+    .customer-layout .customer-sidebar.sidebar-open {
+
+        transform: translateX(0);
+
+        visibility: visible;
+    }
+
+    .customer-layout .sidebar-overlay {
+
+        position: fixed;
+
+        inset: var(--customer-navbar-height) 0 0;
+
+        z-index: 1030;
+
+        background: rgba(2, 6, 23, 0.65);
+    }
+
+    .customer-layout .customer-main.banking-page {
+
+        width: 100%;
+    }
+}
+
+/* ==========================================
+   22. MOBILE RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 767.98px) {
+
+    .customer-layout .bank-accounts-grid,
+    .customer-layout .bank-beneficiaries-grid,
+    .customer-layout .bank-filter-grid,
+    .customer-layout .bank-filter-grid.two-columns {
+
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 576px) {
+
+    .customer-layout {
+
+        --customer-navbar-height: 62px;
+
+        --bank-page-padding: 12px;
+
+        --bank-gap: 12px;
+    }
+
+    .customer-layout .customer-navbar {
+
+        padding: 10px 12px;
+    }
+
+    .customer-layout .customer-navbar h4 {
+
+        font-size: 18px;
+    }
+
+    .customer-layout .customer-main :is(
+        .dashboard-header,
+        .accounts-header,
+        .beneficiaries-header,
+        .transfer-header,
+        .transactions-header,
+        .bank-page-header
+    ) :is(h1, h2) {
+
+        font-size: 23px !important;
+    }
+
+    .customer-layout .customer-main :is(
+        .account-card,
+        .beneficiary-card,
+        .transfer-card,
+        .bank-glass-card
+    ) {
+
+        padding: 16px !important;
+    }
+
+    .customer-layout .dashboard-container .balance-card {
+
+        padding: 18px !important;
+    }
+
+    .customer-layout .dashboard-container .balance-card h1 {
+
+        font-size: 28px !important;
+    }
+
+    .customer-layout .transfer-container .transfer-card {
+
+        padding: 16px !important;
+    }
+}
+
+/* ==========================================
+   23. ACCESSIBILITY
+========================================== */
+
+.customer-layout :is(
+    button,
+    a,
+    input,
+    select
+):focus-visible {
+
+    outline: 2px solid #93c5fd;
+
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .customer-layout :is(
+        .sidebar-link,
+        .customer-sidebar,
+        .account-card,
+        .beneficiary-card,
+        .summary-card,
+        .btn
+    ) {
+
+        transition: none !important;
+
+        animation: none !important;
+    }
+}

@@ -1,0 +1,435 @@
+/* ==========================================
+   MITRA BANK - FUND TRANSFER (FINAL)
+========================================== */
+
+/* ---------- 1. Container: full width, same edges as dashboard ---------- */
+
+.transfer-container.transfer-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 0 30px !important;
+    box-sizing: border-box;
+    color: #ffffff;
+}
+
+/* ---------- 2. Header: title above subtitle, left aligned ---------- */
+
+.transfer-container.transfer-container .transfer-header {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 0 22px !important;
+    padding: 0 !important;
+    text-align: left !important;
+}
+
+.transfer-container.transfer-container .transfer-header h2 {
+    margin: 0 !important;
+    color: #ffffff !important;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.3px;
+    text-align: left !important;
+}
+
+.transfer-container.transfer-container .transfer-header p {
+    margin: 0 !important;
+    color: #bfdbfe !important;
+    font-size: 14px;
+    line-height: 1.6;
+    text-align: left !important;
+}
+
+/* ---------- 3. Alerts ---------- */
+
+.transfer-container > .alert {
+    width: 100%;
+    margin: 0 0 18px;
+    padding: 14px 18px;
+    box-sizing: border-box;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.transfer-container .alert-danger {
+    background: #451a24;
+    border: 1px solid #f87171;
+    color: #fecaca;
+}
+
+.transfer-container .alert-warning {
+    background: #422d12;
+    border: 1px solid #fbbf24;
+    color: #fde68a;
+}
+
+.transfer-container .alert-warning a {
+    color: #fde68a;
+    font-weight: 600;
+}
+
+/* ---------- 4. Main card: same left/right edges as the header ---------- */
+
+.transfer-container.transfer-container .transfer-card {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 24px !important;
+    box-sizing: border-box;
+
+    background: rgba(8, 20, 48, 0.92) !important;
+    border: 1px solid rgba(147, 197, 253, 0.25);
+    border-radius: 16px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.30);
+    color: #ffffff;
+}
+
+/* ---------- 5. Available balance banner ---------- */
+
+.transfer-container .transfer-balance {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 110px;
+    padding: 22px 24px;
+    margin-bottom: 24px;
+
+    background-image:
+        linear-gradient(90deg, rgba(2, 6, 23, 0.96) 35%, rgba(29, 78, 216, 0.30)),
+        url("/images/transfer-bg.jpg");
+    background-size: cover;
+    background-position: center right;
+    background-repeat: no-repeat;
+
+    border: 1px solid rgba(147, 197, 253, 0.28);
+    border-radius: 14px;
+    color: #ffffff;
+}
+
+.transfer-container .transfer-balance p {
+    margin: 0 0 6px;
+    color: #dbeafe !important;
+    font-size: 14px;
+}
+
+.transfer-container .transfer-balance h1 {
+    margin: 0;
+    color: #ffffff !important;
+    font-size: 36px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- 6. Two-column form ----------
+   Left : From Account, Beneficiary, Amount
+   Right: Summary (same height as the 3 fields)
+   Row 4: Transfer Money button, full width                */
+
+.transfer-container .transfer-card form {
+    width: 100%;
+}
+
+.transfer-container.transfer-container .transfer-card fieldset {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 28px;
+    row-gap: 0;
+    align-items: start;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.transfer-container .transfer-card fieldset > div:nth-of-type(1) { grid-column: 1; grid-row: 1; }
+.transfer-container .transfer-card fieldset > div:nth-of-type(2) { grid-column: 1; grid-row: 2; }
+.transfer-container .transfer-card fieldset > div:nth-of-type(3) { grid-column: 1; grid-row: 3; }
+
+.transfer-container .transfer-card .mb-3,
+.transfer-container .transfer-card .mb-4 {
+    margin-bottom: 20px !important;
+}
+
+/* last left field: no extra gap, so both columns end at the same line */
+.transfer-container .transfer-card fieldset > div:nth-of-type(3) {
+    margin-bottom: 0 !important;
+}
+
+.transfer-container.transfer-container .transfer-card fieldset > .transfer-summary {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    margin: 0 !important;
+    padding: 6px 22px !important;
+}
+
+.transfer-container.transfer-container .transfer-card fieldset > button[type="submit"] {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    margin: 24px 0 0 !important;
+}
+
+/* ---------- 7. Labels, inputs, dropdowns ---------- */
+
+.transfer-container .transfer-card .form-label {
+    display: block;
+    margin-bottom: 8px;
+    color: #e2e8f0 !important;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.transfer-container .transfer-card .form-control,
+.transfer-container .transfer-card .form-select {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 15px;
+    box-sizing: border-box;
+    background-color: rgba(255, 255, 255, 0.07) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(147, 197, 253, 0.30);
+    border-radius: 10px;
+    font-size: 14px;
+    box-shadow: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.transfer-container .transfer-card .form-control::placeholder {
+    color: #b6c8df !important;
+    opacity: 1;
+}
+
+.transfer-container .transfer-card .form-select {
+    padding-right: 40px;
+    color-scheme: dark;
+}
+
+.transfer-container .transfer-card .form-select option {
+    background-color: #132744;
+    color: #ffffff;
+}
+
+.transfer-container .transfer-card .form-control:focus,
+.transfer-container .transfer-card .form-select:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.20);
+    outline: none;
+}
+
+.transfer-container .transfer-card .form-control:disabled,
+.transfer-container .transfer-card .form-select:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* ---------- 8. Rupee symbol + amount ---------- */
+
+.transfer-container .transfer-card .input-group {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: 100%;
+}
+
+.transfer-container .transfer-card .input-group-text {
+    display: flex;
+    flex: 0 0 48px;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff !important;
+    border: 1px solid rgba(147, 197, 253, 0.30);
+    border-radius: 10px 0 0 10px;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.transfer-container .transfer-card .input-group .form-control {
+    flex: 1 1 0%;
+    width: 1%;
+    min-width: 0;
+    margin: 0;
+    border-radius: 0 10px 10px 0;
+}
+
+/* ---------- 9. Summary + detail rows (also used by receipt) ---------- */
+
+.transfer-container .transfer-summary {
+    box-sizing: border-box;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(147, 197, 253, 0.22);
+    border-radius: 14px;
+}
+
+.transfer-container .transfer-detail-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(147, 197, 253, 0.18);
+}
+
+.transfer-container .transfer-detail-row:last-child {
+    border-bottom: none;
+}
+
+.transfer-container .transfer-detail-row span {
+    color: #cbd5e1 !important;
+    font-size: 14px;
+}
+
+.transfer-container .transfer-detail-row strong {
+    min-width: 0;
+    color: #ffffff !important;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.transfer-container .transfer-detail-row .badge {
+    color: #ffffff !important;
+}
+
+.transfer-container .text-success { color: #86efac !important; }
+.transfer-container .text-danger  { color: #fca5a5 !important; }
+
+/* ---------- 10. Buttons ---------- */
+
+.transfer-container .transfer-card .btn {
+    min-height: 48px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.transfer-container .transfer-card button[type="submit"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 12px 20px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #ffffff;
+    border: 1px solid rgba(147, 197, 253, 0.30);
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.28);
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.transfer-container .transfer-card button[type="submit"]:not(:disabled):hover {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    box-shadow: 0 8px 25px rgba(37, 99, 235, 0.42);
+}
+
+.transfer-container .transfer-card button[type="submit"]:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.transfer-container .transfer-card .btn-outline-primary {
+    background: rgba(37, 99, 235, 0.12);
+    color: #bfdbfe !important;
+    border: 1px solid #60a5fa;
+}
+
+.transfer-container .transfer-card .btn-outline-primary:hover {
+    background: #2563eb;
+    color: #ffffff !important;
+}
+
+/* ---------- 11. Success receipt: narrow and centered ---------- */
+
+.transfer-container.transfer-container .transfer-card.text-center {
+    max-width: 640px !important;
+    margin: 0 auto !important;
+}
+
+.transfer-container .transfer-success-icon {
+    color: #86efac;
+    font-size: 70px;
+}
+
+.transfer-container .transfer-card.text-center h2 {
+    color: #ffffff;
+}
+
+.transfer-container .transfer-card h1.text-success {
+    color: #86efac !important;
+}
+
+/* ---------- 12. Responsive ---------- */
+
+@media (max-width: 991px) {
+
+    .transfer-container.transfer-container .transfer-card fieldset {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .transfer-container .transfer-card fieldset > div:nth-of-type(1),
+    .transfer-container .transfer-card fieldset > div:nth-of-type(2),
+    .transfer-container .transfer-card fieldset > div:nth-of-type(3),
+    .transfer-container.transfer-container .transfer-card fieldset > .transfer-summary,
+    .transfer-container.transfer-container .transfer-card fieldset > button[type="submit"] {
+        grid-column: 1;
+        grid-row: auto;
+    }
+
+    .transfer-container .transfer-card fieldset > div:nth-of-type(3) {
+        margin-bottom: 20px !important;
+    }
+
+    .transfer-container.transfer-container .transfer-card fieldset > .transfer-summary {
+        margin-bottom: 0 !important;
+    }
+}
+
+@media (max-width: 576px) {
+
+    .transfer-container .transfer-header h2 { font-size: 24px; }
+    .transfer-container .transfer-header p  { font-size: 13px; }
+
+    .transfer-container.transfer-container .transfer-card {
+        padding: 16px !important;
+        border-radius: 14px;
+    }
+
+    .transfer-container .transfer-balance {
+        min-height: 96px;
+        padding: 18px;
+    }
+
+    .transfer-container .transfer-balance h1 { font-size: 28px; }
+
+    .transfer-container .transfer-detail-row span,
+    .transfer-container .transfer-detail-row strong {
+        font-size: 13px;
+    }
+}
+
+/* ---------- 13. Accessibility ---------- */
+
+.transfer-container .btn:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .transfer-container .transfer-card * {
+        transition: none !important;
+    }
+}

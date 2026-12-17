@@ -1,0 +1,23 @@
+package com.bank.banking_app.repository;
+
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.bank.banking_app.entity.Customer;
+
+@Repository
+public interface CustomerRepository
+        extends JpaRepository<Customer, Long> {
+
+    Optional<Customer> findByEmail(String email);
+
+    boolean existsByEmail(String email);
+    
+            //support case-insensitive email lookup.
+    Optional<Customer> findByEmailIgnoreCase(String email);  
+
+    boolean existsByEmailIgnoreCase(String email);
+
+}

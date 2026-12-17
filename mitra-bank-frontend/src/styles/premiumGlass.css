@@ -1,0 +1,722 @@
+/* ==========================================
+   MITRA BANK - PREMIUM GLASS THEME
+========================================== */
+
+:root {
+    --glass-background: rgba(8, 24, 52, 0.70);
+    --glass-input: rgba(255, 255, 255, 0.10);
+    --glass-border: rgba(147, 197, 253, 0.35);
+
+    --glass-text: #ffffff;
+    --glass-muted: #dbeafe;
+
+    --glass-blue: #93c5fd;
+    --glass-success: #86efac;
+    --glass-danger: #fca5a5;
+}
+
+/* ==========================================
+   COMMON TEXT VISIBILITY
+========================================== */
+
+.customer-main.banking-page {
+    color: #ffffff;
+}
+
+.customer-main.banking-page :is(
+    h1, h2, h3, h4, h5, h6
+) {
+    color: #ffffff;
+}
+
+.customer-main.banking-page :is(
+    .text-muted,
+    .text-secondary
+) {
+    color: var(--glass-muted) !important;
+}
+
+/* ==========================================
+   TRANSPARENT GLASS CARDS
+========================================== */
+
+.customer-main.banking-page :is(
+    .account-card,
+    .summary-card,
+    .beneficiary-card,
+    .transfer-card,
+    .banking-card,
+    .account-details-card,
+    .account-detail-card,
+    .account-details-info,
+    .transaction-card,
+    .beneficiary-form-card,
+    .add-beneficiary-card,
+    .edit-beneficiary-card,
+    .card
+) {
+    background: var(--glass-background) !important;
+
+    color: var(--glass-text) !important;
+
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    border: 1px solid var(--glass-border) !important;
+
+    border-radius: 20px;
+
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+/* ==========================================
+   CARD TEXT VISIBILITY
+========================================== */
+
+.customer-main.banking-page :is(
+    .account-card,
+    .summary-card,
+    .beneficiary-card,
+    .transfer-card,
+    .banking-card,
+    .account-details-card,
+    .account-detail-card,
+    .account-details-info,
+    .transaction-card,
+    .card
+) :is(h1, h2, h3, h4, h5, h6, strong, label) {
+    color: #ffffff;
+}
+
+.customer-main.banking-page :is(
+    .account-card,
+    .summary-card,
+    .beneficiary-card,
+    .transfer-card,
+    .account-details-card,
+    .card
+) :is(p, small, .text-muted, .text-secondary) {
+    color: #dbeafe !important;
+}
+
+/* Account information */
+
+.customer-main.banking-page :is(
+    .account-balance,
+    .balance-amount,
+    .account-number,
+    .account-type
+) {
+    color: #ffffff !important;
+}
+
+/* ==========================================
+   STATUS COLORS
+========================================== */
+
+.customer-main.banking-page .text-success {
+    color: #86efac !important;
+}
+
+.customer-main.banking-page .text-danger {
+    color: #fca5a5 !important;
+}
+
+.customer-main.banking-page .text-warning {
+    color: #fde68a !important;
+}
+
+.customer-main.banking-page .text-primary {
+    color: #93c5fd !important;
+}
+
+/* Icons */
+
+.customer-main.banking-page :is(
+    .account-icon,
+    .beneficiary-icon,
+    .summary-icon
+) {
+    color: #93c5fd;
+}
+
+/* ==========================================
+   STATUS BADGES
+========================================== */
+
+.customer-main .badge.bg-success {
+    background-color: #15803d !important;
+    color: #ffffff !important;
+}
+
+.customer-main .badge.bg-danger {
+    background-color: #b91c1c !important;
+    color: #ffffff !important;
+}
+
+.customer-main .badge.bg-secondary {
+    background-color: #475569 !important;
+    color: #ffffff !important;
+}
+
+.customer-main .badge.bg-warning {
+    color: #0f172a !important;
+}
+
+/* ==========================================
+   TRANSPARENT SEARCH AND FILTER PANELS
+========================================== */
+
+.customer-main.banking-page :is(
+    .accounts-filter,
+    .accounts-filters,
+    .account-filter,
+    .account-filters,
+    .beneficiary-filter,
+    .beneficiary-filters,
+    .beneficiaries-filter,
+    .beneficiaries-filters,
+    .transaction-filter,
+    .transaction-filters,
+    .filter-card,
+    .filter-section,
+    .search-card,
+    .accounts-filter-card,
+    .beneficiary-filter-card,
+    .beneficiaries-filter-card
+) {
+    background: var(--glass-background) !important;
+
+    color: #ffffff;
+
+    padding: 20px;
+
+    border: 1px solid var(--glass-border) !important;
+
+    border-radius: 16px;
+
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.20);
+}
+
+/* ==========================================
+   TRANSPARENT INPUT FIELDS
+========================================== */
+
+.customer-main.banking-page :is(
+    .form-control,
+    .form-select,
+    .input-group-text
+) {
+    background-color: var(--glass-input) !important;
+
+    color: #ffffff !important;
+
+    border: 1px solid var(--glass-border);
+
+    min-height: 46px;
+
+    border-radius: 10px;
+
+    box-shadow: none;
+}
+
+/* Input placeholder */
+
+.customer-main.banking-page .form-control::placeholder {
+    color: #cbd5e1;
+    opacity: 1;
+}
+
+/* Input focus */
+
+.customer-main.banking-page :is(
+    .form-control,
+    .form-select
+):focus {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+
+    color: #ffffff;
+
+    border-color: #60a5fa;
+
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.20);
+}
+
+/* Dropdown arrow */
+
+.customer-main.banking-page .form-select {
+    color-scheme: dark;
+
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Dropdown options */
+
+.customer-main.banking-page select option {
+    background-color: #142744;
+    color: #ffffff;
+}
+
+/* Disabled inputs */
+
+.customer-main.banking-page :is(
+    .form-control,
+    .form-select
+):disabled {
+    background-color: rgba(148, 163, 184, 0.15) !important;
+
+    opacity: 0.70;
+
+    cursor: not-allowed;
+}
+
+/* ==========================================
+   FORM LABELS
+========================================== */
+
+.customer-main.banking-page label,
+.customer-main.banking-page .form-label {
+    color: #ffffff !important;
+
+    font-weight: 600;
+}
+
+.customer-main .form-text {
+    color: #cbd5e1;
+}
+
+.customer-main .invalid-feedback {
+    color: #fca5a5;
+}
+
+/* ==========================================
+   FUND TRANSFER FORM
+========================================== */
+
+.customer-main .transfer-container {
+    max-width: 850px;
+    margin: 0 auto;
+}
+
+.customer-main.banking-page .transfer-card {
+    background: rgba(8, 24, 52, 0.70) !important;
+
+    padding: 30px;
+
+    border-radius: 24px;
+}
+
+/* Available balance banner */
+
+.customer-main .transfer-balance {
+    color: #ffffff;
+
+    border: 1px solid var(--glass-border);
+
+    border-radius: 16px;
+}
+
+/* ==========================================
+   TRANSFER SUMMARY
+========================================== */
+
+.customer-main.banking-page .transfer-summary {
+    background: rgba(96, 165, 250, 0.10) !important;
+
+    color: #ffffff;
+
+    border: 1px solid var(--glass-border);
+
+    border-radius: 14px;
+
+    padding: 20px;
+}
+
+.customer-main.banking-page .transfer-summary :is(
+    span, p, small
+) {
+    color: #dbeafe;
+}
+
+.customer-main.banking-page .transfer-summary strong {
+    color: #ffffff;
+}
+
+.customer-main.banking-page .transfer-summary .text-success {
+    color: #86efac !important;
+}
+
+/* ==========================================
+   DASHBOARD SUMMARY CARDS
+========================================== */
+
+.customer-main.banking-page .summary-card {
+    min-height: 150px;
+
+    width: 100%;
+    height: 100%;
+
+    padding: 24px;
+}
+
+.customer-main.banking-page .summary-card h3 {
+    color: #ffffff;
+
+    font-size: 30px;
+
+    font-weight: 700;
+}
+
+.customer-main.banking-page .summary-card p {
+    color: #dbeafe;
+}
+
+/* ==========================================
+   BENEFICIARY CARDS
+========================================== */
+
+.customer-main.banking-page .beneficiary-card {
+    padding: 25px;
+
+    height: 100%;
+}
+
+.customer-main .beneficiary-avatar {
+    width: 65px;
+    height: 65px;
+
+    object-fit: cover;
+
+    border-radius: 50%;
+
+    border: 2px solid #93c5fd;
+}
+
+/* Card dividers */
+
+.customer-main.banking-page :is(
+    .account-card,
+    .beneficiary-card,
+    .transfer-card,
+    .transfer-summary
+) hr {
+    border-color: rgba(255, 255, 255, 0.30);
+}
+
+/* ==========================================
+   OUTLINE BUTTONS
+========================================== */
+
+.customer-main.banking-page .btn-outline-primary {
+    background: rgba(37, 99, 235, 0.15);
+
+    color: #bfdbfe !important;
+
+    border-color: #60a5fa;
+
+    border-radius: 10px;
+}
+
+.customer-main.banking-page
+.btn-outline-primary:not(:disabled):hover {
+    background: #2563eb;
+
+    color: #ffffff !important;
+}
+
+/* Danger button */
+
+.customer-main.banking-page .btn-outline-danger {
+    background: rgba(239, 68, 68, 0.08);
+
+    color: #fca5a5 !important;
+
+    border-color: #f87171;
+
+    border-radius: 10px;
+}
+
+.customer-main.banking-page
+.btn-outline-danger:not(:disabled):hover {
+    background: #b91c1c;
+
+    color: #ffffff !important;
+}
+
+/* Secondary buttons */
+
+.customer-main.banking-page :is(
+    .btn-outline-secondary,
+    .btn-outline-dark
+) {
+    background: rgba(255, 255, 255, 0.08);
+
+    color: #ffffff;
+
+    border-color: rgba(255, 255, 255, 0.40);
+
+    border-radius: 10px;
+}
+
+/* ==========================================
+   TRANSPARENT ALERTS
+========================================== */
+
+.customer-main.banking-page .alert-info {
+    background: rgba(30, 64, 175, 0.75);
+
+    color: #dbeafe;
+
+    border: 1px solid #60a5fa;
+
+    border-radius: 12px;
+}
+
+.customer-main.banking-page .alert-success {
+    background: rgba(22, 101, 52, 0.80);
+
+    color: #dcfce7;
+
+    border: 1px solid #86efac;
+
+    border-radius: 12px;
+}
+
+.customer-main.banking-page .alert-danger {
+    background: rgba(127, 29, 29, 0.85);
+
+    color: #fee2e2;
+
+    border: 1px solid #fca5a5;
+
+    border-radius: 12px;
+}
+
+.customer-main.banking-page .alert-warning {
+    background: rgba(120, 53, 15, 0.85);
+
+    color: #fef3c7;
+
+    border: 1px solid #fde68a;
+
+    border-radius: 12px;
+}
+
+/* ==========================================
+   TRANSPARENT TRANSACTION TABLES
+========================================== */
+
+.customer-main.banking-page .table-responsive {
+    background: var(--glass-background);
+
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    border: 1px solid var(--glass-border);
+
+    border-radius: 16px;
+}
+
+.customer-main.banking-page .table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #ffffff;
+    --bs-table-border-color: rgba(255, 255, 255, 0.15);
+    --bs-table-striped-bg: rgba(255, 255, 255, 0.05);
+    --bs-table-striped-color: #ffffff;
+    --bs-table-hover-bg: rgba(96, 165, 250, 0.10);
+    --bs-table-hover-color: #ffffff;
+
+    margin-bottom: 0;
+}
+
+.customer-main.banking-page .table thead th {
+    background: rgba(15, 23, 42, 0.85);
+
+    color: #bfdbfe;
+
+    padding: 15px;
+}
+
+.customer-main.banking-page .table tbody td {
+    padding: 15px;
+
+    vertical-align: middle;
+}
+
+/* ==========================================
+   LOGIN AND REGISTER GLASS CARDS
+========================================== */
+
+.auth-layout :is(
+    .auth-card,
+    .login-card,
+    .register-card
+) {
+    background: var(--glass-background) !important;
+
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+
+    color: #ffffff;
+
+    border: 1px solid var(--glass-border);
+
+    border-radius: 24px;
+
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+/* Authentication text */
+
+.auth-layout :is(
+    .auth-card,
+    .login-card,
+    .register-card
+) :is(h1, h2, h3, h4, label) {
+    color: #ffffff;
+}
+
+.auth-layout :is(
+    .auth-card,
+    .login-card,
+    .register-card
+) :is(p, small, .text-muted) {
+    color: #dbeafe !important;
+}
+
+/* Authentication input fields */
+
+.auth-layout :is(
+    .form-control,
+    .form-select,
+    .input-group-text
+) {
+    background-color: var(--glass-input) !important;
+
+    color: #ffffff;
+
+    border: 1px solid var(--glass-border);
+
+    min-height: 48px;
+
+    border-radius: 10px;
+}
+
+.auth-layout .form-control::placeholder {
+    color: #cbd5e1;
+    opacity: 1;
+}
+
+.auth-layout .form-control:focus {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+
+    color: #ffffff;
+
+    border-color: #60a5fa;
+
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.20);
+}
+
+.auth-layout select option {
+    background-color: #142744;
+    color: #ffffff;
+}
+
+.auth-layout input:-webkit-autofill {
+    -webkit-text-fill-color: #ffffff;
+
+    -webkit-box-shadow: 0 0 0 1000px #233653 inset;
+
+    caret-color: #ffffff;
+}
+
+.auth-layout a:not(.btn) {
+    color: #93c5fd;
+}
+
+/* ==========================================
+   CARD HOVER EFFECTS
+========================================== */
+
+.customer-main.banking-page :is(
+    .account-card,
+    .summary-card,
+    .beneficiary-card
+):hover {
+    transform: translateY(-3px);
+
+    border-color: rgba(147, 197, 253, 0.60) !important;
+
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.30);
+}
+
+/* ==========================================
+   RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 768px) {
+
+    .customer-main.banking-page :is(
+        .transfer-card,
+        .account-card,
+        .beneficiary-card,
+        .summary-card
+    ) {
+        padding: 20px;
+    }
+
+    .customer-main .transfer-container {
+        padding: 0;
+    }
+}
+
+@media (max-width: 576px) {
+
+    .customer-main.banking-page :is(
+        .transfer-card,
+        .account-card,
+        .beneficiary-card
+    ) {
+        padding: 16px;
+
+        border-radius: 16px;
+    }
+}
+
+/* ==========================================
+   ACCESSIBILITY
+========================================== */
+
+.customer-main :is(
+    button, a, input, select
+):focus-visible,
+.auth-layout :is(
+    button, a, input, select
+):focus-visible {
+    outline: 3px solid #60a5fa;
+
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .customer-main *,
+    .auth-layout * {
+        transition: none !important;
+    }
+
+    .customer-main.banking-page :is(
+        .account-card,
+        .summary-card,
+        .beneficiary-card
+    ):hover {
+        transform: none;
+    }
+}
