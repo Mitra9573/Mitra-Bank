@@ -1,0 +1,38 @@
+# Git files
+
+.git
+.github
+
+# Java generated files
+
+target
+*.class
+
+# Application logs
+
+logs
+*.log
+
+# React frontend and dependencies
+
+node_modules
+**/node_modules
+mitra-bank-frontend
+**/dist
+
+# IDE files
+
+.idea
+.vscode
+
+# Sensitive configuration
+
+.env
+.env.*
+**/application-local.properties
+**/application-secrets.properties
+
+# Operating system files
+
+.DS_Store
+Thumbs.db

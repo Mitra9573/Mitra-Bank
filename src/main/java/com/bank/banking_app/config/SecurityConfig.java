@@ -12,6 +12,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -82,18 +83,13 @@ public class SecurityConfig {
         if (keyBytes.length < 32) {
 
             throw new IllegalArgumentException(
-
                     "JWT secret must contain at least 32 bytes"
-
             );
         }
 
         return new SecretKeySpec(
-
                 keyBytes,
-
                 "HmacSHA256"
-
         );
     }
 
@@ -106,9 +102,7 @@ public class SecurityConfig {
             SecretKey secretKey) {
 
         return new NimbusJwtEncoder(
-
                 new ImmutableSecret<>(secretKey)
-
         );
     }
 
@@ -167,9 +161,7 @@ public class SecurityConfig {
                 new JwtAuthenticationConverter();
 
         converter.setJwtGrantedAuthoritiesConverter(
-
                 authoritiesConverter
-
         );
 
         return converter;
@@ -186,6 +178,14 @@ public class SecurityConfig {
             throws Exception {
 
         http
+
+            // ==================================
+            // CORS CONFIGURATION - RENDER DEPLOYMENT
+            // ==================================
+
+            // Use existing CorsConfig.java configuration
+
+            .cors(Customizer.withDefaults())
 
             // ==================================
             // CSRF CONFIGURATION
@@ -407,7 +407,7 @@ public class SecurityConfig {
                 // ==============================
 
                 // Get personal information
-                // Get saved profile photo
+                // Retrieve saved profile photo
 
                 .requestMatchers(
 
