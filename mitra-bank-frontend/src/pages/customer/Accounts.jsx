@@ -19,7 +19,7 @@ import {
 } from '../../utils/accountUtils';
 
 import AccountSkeleton
-    from '../../components/common/Accountskeleton';
+    from '../../components/common/AccountSkeleton';
 
 import '../../styles/accounts.css';
 
