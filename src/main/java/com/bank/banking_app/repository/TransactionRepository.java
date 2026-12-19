@@ -1,3 +1,4 @@
+
 package com.bank.banking_app.repository;
 
 import java.time.LocalDateTime;
@@ -5,6 +6,7 @@ import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -16,6 +18,12 @@ import com.bank.banking_app.entity.BankTransaction;
 public interface TransactionRepository
         extends JpaRepository<BankTransaction, Long> {
 
+    @EntityGraph(attributePaths = {
+            "fromAccount",
+            "fromAccount.customer",
+            "toAccount",
+            "toAccount.customer"
+    })
     @Query("""
         SELECT t FROM BankTransaction t
         WHERE (
@@ -56,6 +64,12 @@ public interface TransactionRepository
             Pageable pageable
     );
 
+    @EntityGraph(attributePaths = {
+            "fromAccount",
+            "fromAccount.customer",
+            "toAccount",
+            "toAccount.customer"
+    })
     @Query("""
         SELECT t FROM BankTransaction t
         WHERE t.transactionId = :transactionId

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import {
@@ -17,9 +17,7 @@ export default function TransactionDetails() {
     const { transactionId } = useParams();
 
     const [transaction, setTransaction] = useState(null);
-
     const [loading, setLoading] = useState(true);
-
     const [error, setError] = useState('');
 
     useEffect(() => {
@@ -45,12 +43,10 @@ export default function TransactionDetails() {
             } catch (err) {
 
                 if (active) {
-
                     setError(
                         err.response?.data?.message ||
                         'Unable to retrieve transaction.'
                     );
-
                 }
 
             } finally {
@@ -60,7 +56,6 @@ export default function TransactionDetails() {
                 }
 
             }
-
         };
 
         loadTransaction();
@@ -79,11 +74,8 @@ export default function TransactionDetails() {
                 to="/customer/transactions"
                 className="btn btn-outline-light mb-4"
             >
-
                 <i className="bi bi-arrow-left me-2" />
-
                 Back to Transactions
-
             </Link>
 
             <h2 className="text-white mb-4">
@@ -91,23 +83,16 @@ export default function TransactionDetails() {
             </h2>
 
             {loading && (
-
                 <div className="transaction-empty" role="status">
-
                     <div className="spinner-border text-light" />
-
                     <p>Loading transaction...</p>
-
                 </div>
-
             )}
 
             {!loading && error && (
-
                 <div className="alert alert-danger">
                     {error}
                 </div>
-
             )}
 
             {!loading && !error && transaction && (
@@ -131,97 +116,87 @@ export default function TransactionDetails() {
                                     : 'bg-secondary'
                             }`}
                         >
-
                             {transaction.status}
-
                         </span>
 
                     </div>
 
                     <div className="transaction-detail-row">
-
                         <span>Transaction ID</span>
-
                         <strong>
                             {transaction.transactionId}
                         </strong>
-
                     </div>
 
                     <div className="transaction-detail-row">
-
                         <span>Reference Number</span>
-
                         <strong>
                             {transaction.referenceNumber}
                         </strong>
-
                     </div>
 
                     <div className="transaction-detail-row">
-
                         <span>Transaction Type</span>
-
                         <strong>
                             {transaction.transactionType}
                         </strong>
-
                     </div>
 
                     <div className="transaction-detail-row">
-
                         <span>Direction</span>
-
                         <strong>
                             {transaction.direction}
                         </strong>
+                    </div>
 
+                    {/* Sender Name */}
+
+                    <div className="transaction-detail-row">
+                        <span>Sender Name</span>
+                        <strong>
+                            {transaction.senderName || 'N/A'}
+                        </strong>
+                    </div>
+
+                    {/* Receiver Name */}
+
+                    <div className="transaction-detail-row">
+                        <span>Receiver Name</span>
+                        <strong>
+                            {transaction.receiverName || 'N/A'}
+                        </strong>
                     </div>
 
                     <div className="transaction-detail-row">
-
                         <span>From Account ID</span>
-
                         <strong>
                             {transaction.fromAccountId}
                         </strong>
-
                     </div>
 
                     <div className="transaction-detail-row">
-
                         <span>To Account ID</span>
-
                         <strong>
                             {transaction.toAccountId}
                         </strong>
-
                     </div>
 
                     <div className="transaction-detail-row">
-
                         <span>Transaction Date</span>
-
                         <strong>
-
                             {transaction.createdAt
                                 ? new Date(
                                     transaction.createdAt
                                 ).toLocaleString('en-IN')
                                 : 'N/A'}
-
                         </strong>
-
                     </div>
 
                     <div className="transaction-detail-row">
-
                         <span>Status</span>
-
                         <strong>
                             {transaction.status}
                         </strong>
-
                     </div>
 
                 </div>
@@ -229,7 +204,5 @@ export default function TransactionDetails() {
             )}
 
         </div>
-
     );
-
 }

@@ -473,31 +473,41 @@ export default function Transactions() {
 
                                     </div>
 
+                                    
                                     <div className="transaction-information">
 
                                         <h5>
-
                                             {isCredit
                                                 ? 'Money Received'
                                                 : isDebit
                                                     ? 'Money Sent'
                                                     : 'Internal Transfer'}
-
                                         </h5>
 
                                         <p>
-                                            {transaction.referenceNumber}
+                                            {isDebit
+                                                ? `To: ${transaction.receiverName || 'N/A'}`
+                                                : isCredit
+                                                    ? `From: ${transaction.senderName || 'N/A'}`
+                                                    : `From: ${transaction.senderName || 'N/A'}`}
+                                        </p>
+
+                                        {transaction.direction === 'INTERNAL' && (
+                                            <p>
+                                                To: {transaction.receiverName || 'N/A'}
+                                            </p>
+                                        )}
+
+                                        <p>
+                                            Reference: {transaction.referenceNumber}
                                         </p>
 
                                         <small>
-
-                                            {formatDate(
-                                                transaction.createdAt
-                                            )}
-
+                                            {formatDate(transaction.createdAt)}
                                         </small>
 
                                     </div>
+
 
                                     <div className="transaction-amount-section">
 

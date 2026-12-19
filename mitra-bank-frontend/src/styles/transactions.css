@@ -370,3 +370,26 @@
     }
 
 }
+
+
+
+/* Sender and Receiver Names */
+
+.customer-main .transaction-information p {
+    color: #dbeafe !important;
+    font-size: 13px;
+    margin-bottom: 6px;
+    overflow-wrap: anywhere;
+}
+
+.customer-main .transaction-information p:first-of-type {
+    color: #93c5fd !important;
+    font-weight: 600;
+}
+
+.customer-main .transaction-detail-row strong {
+    color: #ffffff !important;
+    font-weight: 600;
+    text-align: right;
+    overflow-wrap: anywhere;
+}

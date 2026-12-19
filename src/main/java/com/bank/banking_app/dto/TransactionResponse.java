@@ -1,3 +1,4 @@
+
 package com.bank.banking_app.dto;
 
 import java.math.BigDecimal;
@@ -12,6 +13,10 @@ public record TransactionResponse(
         Long fromAccountId,
 
         Long toAccountId,
+
+        String senderName,
+
+        String receiverName,
 
         BigDecimal amount,
 

@@ -1,3 +1,4 @@
+
 package com.bank.banking_app.service;
 
 import java.time.LocalDate;
@@ -54,7 +55,6 @@ public class TransactionServiceImpl
         direction = direction.toUpperCase(Locale.ROOT);
         status = status.toUpperCase(Locale.ROOT);
 
-        // Validate direction
         if (!Set.of("ALL", "DEBIT", "CREDIT")
                 .contains(direction)) {
 
@@ -63,7 +63,6 @@ public class TransactionServiceImpl
                     HttpStatus.BAD_REQUEST);
         }
 
-        // Validate status
         if (!Set.of("ALL", "SUCCESS", "FAILED",
                 "PENDING", "REVERSED").contains(status)) {
 
@@ -72,7 +71,6 @@ public class TransactionServiceImpl
                     HttpStatus.BAD_REQUEST);
         }
 
-        // Validate pagination
         if (page < 0 || size < 1 || size > 100) {
 
             throw new BusinessException(
@@ -89,7 +87,6 @@ public class TransactionServiceImpl
         LocalDate end = toDate == null
                 ? maximumDate : toDate;
 
-        // Validate date range
         if (start.isBefore(minimumDate)
                 || end.isAfter(maximumDate)
                 || start.isAfter(end)) {
@@ -104,7 +101,6 @@ public class TransactionServiceImpl
         LocalDateTime endDate =
                 end.plusDays(1).atStartOfDay();
 
-        // Pagination and sorting
         Pageable pageable = PageRequest.of(
                 page,
                 size,
@@ -114,7 +110,6 @@ public class TransactionServiceImpl
                 )
         );
 
-        // Fetch transactions
         Page<BankTransaction> result =
                 transactionRepository.findCustomerTransactions(
                         customerId,
@@ -125,7 +120,6 @@ public class TransactionServiceImpl
                         pageable
                 );
 
-        // Convert entities into DTOs
         List<TransactionResponse> transactions =
                 result.getContent()
                         .stream()
@@ -203,6 +197,16 @@ public class TransactionServiceImpl
             direction = "CREDIT";
         }
 
+        String senderName =
+                transaction.getFromAccount()
+                        .getCustomer()
+                        .getFullName();
+
+        String receiverName =
+                transaction.getToAccount()
+                        .getCustomer()
+                        .getFullName();
+
         return new TransactionResponse(
 
                 transaction.getTransactionId(),
@@ -212,6 +216,10 @@ public class TransactionServiceImpl
                 transaction.getFromAccount().getAccountId(),
 
                 transaction.getToAccount().getAccountId(),
+
+                senderName,
+
+                receiverName,
 
                 transaction.getAmount(),
 
