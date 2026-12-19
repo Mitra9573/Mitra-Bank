@@ -186,8 +186,20 @@ export default function TransactionDetails() {
                         <strong>
                             {transaction.createdAt
                                 ? new Date(
-                                    transaction.createdAt
-                                ).toLocaleString('en-IN')
+                                    transaction.createdAt.endsWith('Z') ||
+                                    /[+-]\d{2}:\d{2}$/.test(transaction.createdAt)
+                                        ? transaction.createdAt
+                                        : transaction.createdAt + 'Z'
+                                ).toLocaleString('en-IN', {
+                                    timeZone: 'Asia/Kolkata',
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    year: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    second: '2-digit',
+                                    hour12: true
+                                })
                                 : 'N/A'}
                         </strong>
                     </div>
