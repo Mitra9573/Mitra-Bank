@@ -1,3 +1,4 @@
+
 package com.bank.banking_app.entity;
 
 import java.math.BigDecimal;
@@ -28,15 +29,21 @@ public class Account {
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
 
-    @Column(name = "account_number",
-            nullable = false, unique = true, length = 20)
+    @Column(
+            name = "account_number",
+            nullable = false,
+            unique = true,
+            length = 20)
     private String accountNumber;
 
     @Column(name = "account_type", length = 30)
     private String accountType;
 
-    @Column(nullable = false, precision = 19, scale = 2)
-    private BigDecimal balance = BigDecimal.ZERO;
+    @Column(
+            nullable = false,
+            precision = 15,
+            scale = 2)
+    private BigDecimal balance = new BigDecimal("500.00");
 
     @Column(length = 20)
     private String status = "ACTIVE";
@@ -50,11 +57,17 @@ public class Account {
 
     @PrePersist
     public void onCreate() {
+
         if (createdAt == null) {
             createdAt = LocalDateTime.now();
         }
+
+        if (balance == null) {
+            balance = new BigDecimal("500.00");
+        }
+
         if (status == null) {
-        status = "ACTIVE";
+            status = "ACTIVE";
         }
     }
 
