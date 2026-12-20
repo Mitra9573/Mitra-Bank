@@ -15,12 +15,14 @@
     "axios": "^1.22.0",
     "bootstrap": "^5.3.9",
     "bootstrap-icons": "^1.13.2",
+    "canvas-confetti": "^1.9.4",
     "decimal.js": "^10.6.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.93.0",
     "react-router-dom": "^7.18.7",
     "recharts": "^3.11.3",
+    "sweetalert2": "^11.26.28",
     "zod": "^4.6.7"
   },
   "devDependencies": {

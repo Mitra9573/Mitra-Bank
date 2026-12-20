@@ -1,5 +1,7 @@
 package com.bank.banking_app.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -20,22 +22,21 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class IdempotencyService {
 
+    private static final Logger log =
+            LoggerFactory.getLogger(IdempotencyService.class);
+
     private final IdempotencyRepository repository;
     private final PaymentService paymentService;
     private final CurrentUserService currentUserService;
     private final ObjectMapper objectMapper;
-
-    // NEW: JdbcTemplate for PostgreSQL lock timeout
     private final JdbcTemplate jdbcTemplate;
 
-    // Constructor Injection
     public IdempotencyService(
             IdempotencyRepository repository,
             PaymentService paymentService,
             CurrentUserService currentUserService,
             ObjectMapper objectMapper,
             JdbcTemplate jdbcTemplate) {
-
         this.repository = repository;
         this.paymentService = paymentService;
         this.currentUserService = currentUserService;
@@ -43,115 +44,74 @@ public class IdempotencyService {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    @Transactional(
-        isolation = Isolation.READ_COMMITTED
-    )
+    @Transactional(isolation = Isolation.READ_COMMITTED,
+                   rollbackFor = Exception.class)
     public TransferResponse processTransfer(
-            String key,
-            TransferRequest request) {
+            String key, TransferRequest request) {
 
-        // Step 0: NEW - Configure database lock timeout
-        // Applies only to the current transaction
-        jdbcTemplate.execute(
-                "SET LOCAL lock_timeout = '5s'"
-        );
+        log.debug("Transfer reached idempotency service");
 
-        // Step 1: Identify authenticated customer
-        Customer customer =
-                currentUserService.getCurrentCustomer();
+        Customer customer = currentUserService.getCurrentCustomer();
 
         if (!"CUSTOMER".equals(customer.getRole())) {
-
+            log.debug("Transfer rejected: customer role required");
             throw new BusinessException(
-                    "Access denied",
-                    HttpStatus.FORBIDDEN
-            );
+                    "Access denied: customer role required",
+                    HttpStatus.FORBIDDEN);
         }
+
+        if (!"ACTIVE".equals(customer.getStatus())) {
+            log.debug("Transfer rejected: inactive customer");
+            throw new BusinessException(
+                    "Customer is not active", HttpStatus.FORBIDDEN);
+        }
+
+        if (key == null || !key.matches("[A-Za-z0-9_-]{1,100}")) {
+            throw new BusinessException(
+                    "Invalid idempotency key", HttpStatus.BAD_REQUEST);
+        }
+
+        // Local to this database transaction.
+        jdbcTemplate.execute("SET LOCAL lock_timeout = '5s'");
 
         Long customerId = customer.getCustomerId();
+        String requestHash = RequestHashUtil.generateHash(request);
 
-        // Step 2: Validate idempotency key
-        if (key == null ||
-                !key.matches("[A-Za-z0-9_-]{1,100}")) {
+        int inserted = repository.reserveKey(customerId, key, requestHash);
 
-            throw new BusinessException(
-                    "Invalid idempotency key",
-                    HttpStatus.BAD_REQUEST
-            );
-        }
-
-        // Step 3: Generate request hash
-        String requestHash =
-                RequestHashUtil.generateHash(request);
-
-        // Step 4: Atomically reserve the key
-        int inserted = repository.reserveKey(
-                customerId,
-                key,
-                requestHash
-        );
-
-        // Step 5: Handle existing request
         if (inserted == 0) {
+            IdempotencyRecord existing = repository.findByKey(customerId, key)
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Idempotency record not found"));
 
-            IdempotencyRecord existing =
-                    repository.findByKey(customerId, key)
-                            .orElseThrow(() ->
-                                new IllegalStateException(
-                                    "Idempotency record not found"
-                                )
-                            );
-
-            // Same key with different request
-            if (!requestHash.equals(
-                    existing.requestHash())) {
-
+            if (!requestHash.equals(existing.requestHash())) {
                 throw new BusinessException(
-                    "Idempotency key already used "
-                    + "with different request data",
-                    HttpStatus.CONFLICT
-                );
+                        "Idempotency key already used with different request data",
+                        HttpStatus.CONFLICT);
             }
 
-            // Return original completed response
             if ("COMPLETED".equals(existing.status())) {
-
+                log.debug("Returning stored transfer response");
                 return objectMapper.readValue(
-                        existing.response(),
-                        TransferResponse.class
-                );
+                        existing.response(), TransferResponse.class);
             }
 
             throw new BusinessException(
-                    "Request is not completed",
-                    HttpStatus.CONFLICT
-            );
+                    "Request is not completed", HttpStatus.CONFLICT);
         }
 
-        // Step 6: Execute existing payment logic
-        TransferResponse response =
-                paymentService.transferFunds(request);
+        TransferResponse response = paymentService.transferFunds(request);
 
-        // Step 7: Convert response into JSON
-        String responseJson =
-                objectMapper.writeValueAsString(response);
+        String responseJson = objectMapper.writeValueAsString(response);
 
-        // Step 8: Complete idempotency record
         int updated = repository.completeRequest(
-                customerId,
-                key,
-                response.transactionId(),
-                responseJson
-        );
+                customerId, key, response.transactionId(), responseJson);
 
         if (updated != 1) {
-
-            throw new IllegalStateException(
-                    "Unable to complete idempotency record"
-            );
+            throw new IllegalStateException("Unable to complete idempotency record");
         }
 
-        // Step 9: Return transfer response
+        log.debug("Transfer and idempotency response prepared for commit");
         return response;
     }
 }

@@ -2,18 +2,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
-import {
-    getTransactionById
-} from '../../services/transactionService';
-
-import {
-    formatCurrency
-} from '../../utils/currencyFormatter';
+import { getTransactionById } from '../../services/transactionService';
+import { formatCurrency } from '../../utils/currencyFormatter';
 
 import '../../styles/transactions.css';
 
 export default function TransactionDetails() {
-
     const { transactionId } = useParams();
 
     const [transaction, setTransaction] = useState(null);
@@ -21,40 +15,30 @@ export default function TransactionDetails() {
     const [error, setError] = useState('');
 
     useEffect(() => {
-
         let active = true;
 
         const loadTransaction = async () => {
-
             setLoading(true);
             setError('');
             setTransaction(null);
 
             try {
-
-                const response = await getTransactionById(
-                    transactionId
-                );
+                const response = await getTransactionById(transactionId);
 
                 if (active) {
                     setTransaction(response);
                 }
-
             } catch (err) {
-
                 if (active) {
                     setError(
                         err.response?.data?.message ||
                         'Unable to retrieve transaction.'
                     );
                 }
-
             } finally {
-
                 if (active) {
                     setLoading(false);
                 }
-
             }
         };
 
@@ -63,11 +47,36 @@ export default function TransactionDetails() {
         return () => {
             active = false;
         };
-
     }, [transactionId]);
 
-    return (
+    const formatTransactionDate = (date) => {
+        if (!date) return 'N/A';
 
+        const value =
+            date.endsWith('Z') ||
+            /[+-]\d{2}:\d{2}$/.test(date)
+                ? date
+                : `${date}Z`;
+
+        const parsedDate = new Date(value);
+
+        if (Number.isNaN(parsedDate.getTime())) {
+            return 'N/A';
+        }
+
+        return parsedDate.toLocaleString('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: true
+        });
+    };
+
+    return (
         <div className="transaction-details-container">
 
             <Link
@@ -96,11 +105,9 @@ export default function TransactionDetails() {
             )}
 
             {!loading && !error && transaction && (
-
                 <div className="transaction-details-card">
 
                     <div className="transaction-details-banner">
-
                         <i className="bi bi-receipt" />
 
                         <p>Transaction Amount</p>
@@ -118,103 +125,69 @@ export default function TransactionDetails() {
                         >
                             {transaction.status}
                         </span>
-
                     </div>
 
                     <div className="transaction-detail-row">
                         <span>Transaction ID</span>
-                        <strong>
-                            {transaction.transactionId}
-                        </strong>
+                        <strong>{transaction.transactionId ?? 'N/A'}</strong>
                     </div>
 
                     <div className="transaction-detail-row">
                         <span>Reference Number</span>
-                        <strong>
-                            {transaction.referenceNumber}
-                        </strong>
+                        <strong>{transaction.referenceNumber || 'N/A'}</strong>
                     </div>
 
                     <div className="transaction-detail-row">
                         <span>Transaction Type</span>
-                        <strong>
-                            {transaction.transactionType}
-                        </strong>
+                        <strong>{transaction.transactionType || 'N/A'}</strong>
                     </div>
 
                     <div className="transaction-detail-row">
                         <span>Direction</span>
-                        <strong>
-                            {transaction.direction}
-                        </strong>
+                        <strong>{transaction.direction || 'N/A'}</strong>
                     </div>
-
-                    {/* Sender Name */}
 
                     <div className="transaction-detail-row">
                         <span>Sender Name</span>
-                        <strong>
-                            {transaction.senderName || 'N/A'}
-                        </strong>
+                        <strong>{transaction.senderName || 'N/A'}</strong>
                     </div>
-
-                    {/* Receiver Name */}
 
                     <div className="transaction-detail-row">
                         <span>Receiver Name</span>
-                        <strong>
-                            {transaction.receiverName || 'N/A'}
-                        </strong>
+                        <strong>{transaction.receiverName || 'N/A'}</strong>
                     </div>
 
                     <div className="transaction-detail-row">
                         <span>From Account ID</span>
-                        <strong>
-                            {transaction.fromAccountId}
-                        </strong>
+                        <strong>{transaction.fromAccountId ?? 'N/A'}</strong>
                     </div>
 
                     <div className="transaction-detail-row">
                         <span>To Account ID</span>
+                        <strong>{transaction.toAccountId ?? 'N/A'}</strong>
+                    </div>
+
+                    <div className="transaction-detail-row">
+                        <span>Transaction Reason</span>
                         <strong>
-                            {transaction.toAccountId}
+                            {transaction.reason?.trim() || 'Not provided'}
                         </strong>
                     </div>
 
                     <div className="transaction-detail-row">
                         <span>Transaction Date</span>
                         <strong>
-                            {transaction.createdAt
-                                ? new Date(
-                                    transaction.createdAt.endsWith('Z') ||
-                                    /[+-]\d{2}:\d{2}$/.test(transaction.createdAt)
-                                        ? transaction.createdAt
-                                        : transaction.createdAt + 'Z'
-                                ).toLocaleString('en-IN', {
-                                    timeZone: 'Asia/Kolkata',
-                                    day: '2-digit',
-                                    month: '2-digit',
-                                    year: 'numeric',
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                    second: '2-digit',
-                                    hour12: true
-                                })
-                                : 'N/A'}
+                            {formatTransactionDate(transaction.createdAt)}
                         </strong>
                     </div>
 
                     <div className="transaction-detail-row">
                         <span>Status</span>
-                        <strong>
-                            {transaction.status}
-                        </strong>
+                        <strong>{transaction.status || 'N/A'}</strong>
                     </div>
 
                 </div>
-
             )}
-
         </div>
     );
 }

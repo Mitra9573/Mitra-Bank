@@ -2,6 +2,8 @@ package com.bank.banking_app.config;
 
 import java.util.Base64;
 
+import jakarta.servlet.DispatcherType;
+
 import java.util.List;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -13,6 +15,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -26,7 +29,6 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
 import org.springframework.web.cors.CorsConfiguration;
@@ -62,12 +64,10 @@ public class SecurityConfig {
     public UrlBasedCorsConfigurationSource corsConfigurationSource(
             @Value("${app.cors.allowed-origin}") String allowedOrigin) {
 
-        CorsConfiguration configuration =
-                new CorsConfiguration();
+        CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-                List.of(allowedOrigin)
-        );
+                List.of(allowedOrigin));
 
         configuration.setAllowedMethods(
                 List.of(
@@ -77,23 +77,18 @@ public class SecurityConfig {
                         "PATCH",
                         "DELETE",
                         "OPTIONS",
-                        "HEAD"
-                )
-        );
+                        "HEAD"));
 
         configuration.setAllowedHeaders(
-                List.of("*")
-        );
+                List.of("*"));
 
         configuration.setMaxAge(3600L);
 
-        UrlBasedCorsConfigurationSource source =
-                new UrlBasedCorsConfigurationSource();
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
 
         source.registerCorsConfiguration(
                 "/**",
-                configuration
-        );
+                configuration);
 
         return source;
     }
@@ -103,10 +98,8 @@ public class SecurityConfig {
             CustomUserDetailsService userDetailsService,
             PasswordEncoder passwordEncoder) {
 
-        DaoAuthenticationProvider provider =
-                new DaoAuthenticationProvider(
-                        userDetailsService
-                );
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(
+                userDetailsService);
 
         provider.setPasswordEncoder(passwordEncoder);
 
@@ -120,20 +113,17 @@ public class SecurityConfig {
     @Bean
     public SecretKey jwtSecretKey() {
 
-        byte[] keyBytes =
-                Base64.getDecoder().decode(jwtSecret);
+        byte[] keyBytes = Base64.getDecoder().decode(jwtSecret);
 
         if (keyBytes.length < 32) {
 
             throw new IllegalArgumentException(
-                    "JWT secret must contain at least 32 bytes"
-            );
+                    "JWT secret must contain at least 32 bytes");
         }
 
         return new SecretKeySpec(
                 keyBytes,
-                "HmacSHA256"
-        );
+                "HmacSHA256");
     }
 
     // ==========================================
@@ -145,8 +135,7 @@ public class SecurityConfig {
             SecretKey secretKey) {
 
         return new NimbusJwtEncoder(
-                new ImmutableSecret<>(secretKey)
-        );
+                new ImmutableSecret<>(secretKey));
     }
 
     // ==========================================
@@ -157,20 +146,18 @@ public class SecurityConfig {
     public JwtDecoder jwtDecoder(
             SecretKey secretKey) {
 
-        NimbusJwtDecoder decoder =
-                NimbusJwtDecoder
+        NimbusJwtDecoder decoder = NimbusJwtDecoder
 
-                        .withSecretKey(secretKey)
+                .withSecretKey(secretKey)
 
-                        .macAlgorithm(MacAlgorithm.HS256)
+                .macAlgorithm(MacAlgorithm.HS256)
 
-                        .build();
+                .build();
 
         decoder.setJwtValidator(
 
                 JwtValidators.createDefaultWithIssuer(
-                        issuer
-                )
+                        issuer)
 
         );
 
@@ -182,30 +169,28 @@ public class SecurityConfig {
     // ==========================================
 
     @Bean
-    public JwtAuthenticationConverter
-            jwtAuthenticationConverter() {
+    public JwtAuthenticationConverter jwtAuthenticationConverter() {
 
-        JwtGrantedAuthoritiesConverter
-                authoritiesConverter =
-                        new JwtGrantedAuthoritiesConverter();
+        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
 
-        // Read roles from JWT roles claim
+        converter.setJwtGrantedAuthoritiesConverter(jwt -> {
 
-        authoritiesConverter
-                .setAuthoritiesClaimName("roles");
+            List<String> roles = jwt.getClaimAsStringList("roles");
 
-        // ADMIN    -> ROLE_ADMIN
-        // CUSTOMER -> ROLE_CUSTOMER
+            if (roles == null) {
+                return List.of();
+            }
 
-        authoritiesConverter
-                .setAuthorityPrefix("ROLE_");
-
-        JwtAuthenticationConverter converter =
-                new JwtAuthenticationConverter();
-
-        converter.setJwtGrantedAuthoritiesConverter(
-                authoritiesConverter
-        );
+            return roles.stream()
+                    .filter(role -> role != null)
+                    .map(role -> role.trim())
+                    .map(role -> role.startsWith("ROLE_")
+                            ? role
+                            : "ROLE_" + role)
+                    .map(role -> (GrantedAuthority) new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                            role))
+                    .toList();
+        });
 
         return converter;
     }
@@ -222,297 +207,301 @@ public class SecurityConfig {
 
         http
 
-            // ==================================
-            // CORS CONFIGURATION - RENDER DEPLOYMENT
-            // ==================================
+                // ==================================
+                // CORS CONFIGURATION - RENDER DEPLOYMENT
+                // ==================================
 
-            // Use existing CorsConfig.java configuration
+                // Use existing CorsConfig.java configuration
 
-            .cors(Customizer.withDefaults())
+                .cors(Customizer.withDefaults())
 
-            // ==================================
-            // CSRF CONFIGURATION
-            // ==================================
+                // ==================================
+                // CSRF CONFIGURATION
+                // ==================================
 
-            // Stateless Bearer JWT APIs
+                // Stateless Bearer JWT APIs
 
-            .csrf(csrf -> csrf.disable())
+                .csrf(csrf -> csrf.disable())
 
-            // ==================================
-            // SESSION MANAGEMENT
-            // ==================================
+                // ==================================
+                // SESSION MANAGEMENT
+                // ==================================
 
-            .sessionManagement(session ->
+                .sessionManagement(session ->
 
                 session.sessionCreationPolicy(
 
-                    SessionCreationPolicy.STATELESS
+                        SessionCreationPolicy.STATELESS
 
                 )
 
-            )
+                )
 
-            // ==================================
-            // API AUTHORIZATION RULES
-            // ==================================
+                // ==================================
+                // API AUTHORIZATION RULES
+                // ==================================
 
-            .authorizeHttpRequests(auth -> auth
+                .authorizeHttpRequests(auth -> auth
 
-                // ==============================
-                // PUBLIC APIs
-                // ==============================
+                        // Allow only internal error dispatches to expose the
+                        // original HTTP error. Normal requests remain protected.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 
-                .requestMatchers(
+                        // ==============================
+                        // PUBLIC APIs
+                        // ==============================
 
-                    "/api/health",
+                        .requestMatchers(
 
-                    "/api/auth/register",
+                                "/api/health",
 
-                    "/api/auth/login"
+                                "/api/auth/register",
 
-                ).permitAll()
+                                "/api/auth/login"
 
-                // ==============================
-                // DISABLE OLD CUSTOMER CREATION
-                // ==============================
+                        ).permitAll()
 
-                .requestMatchers(
+                        // ==============================
+                        // DISABLE OLD CUSTOMER CREATION
+                        // ==============================
 
-                    HttpMethod.POST,
+                        .requestMatchers(
 
-                    "/api/customers"
+                                HttpMethod.POST,
 
-                ).denyAll()
+                                "/api/customers"
 
-                // ==============================
-                // CUSTOMER MANAGEMENT
-                // ADMIN ONLY
-                // ==============================
+                        ).denyAll()
 
-                .requestMatchers(
+                        // ==============================
+                        // CUSTOMER MANAGEMENT
+                        // ADMIN ONLY
+                        // ==============================
 
-                    "/api/customers",
+                        .requestMatchers(
 
-                    "/api/customers/**"
+                                "/api/customers",
 
-                ).hasRole("ADMIN")
+                                "/api/customers/**"
 
-                // ==============================
-                // ACCOUNT CREATION
-                // ADMIN ONLY
-                // ==============================
+                        ).hasRole("ADMIN")
 
-                .requestMatchers(
+                        // ==============================
+                        // ACCOUNT CREATION
+                        // ADMIN ONLY
+                        // ==============================
 
-                    HttpMethod.POST,
+                        .requestMatchers(
 
-                    "/api/accounts"
+                                HttpMethod.POST,
 
-                ).hasRole("ADMIN")
+                                "/api/accounts"
 
-                // ==============================
-                // ACCOUNT STATUS MANAGEMENT
-                // ADMIN ONLY
-                // ==============================
+                        ).hasRole("ADMIN")
 
-                .requestMatchers(
+                        // ==============================
+                        // ACCOUNT STATUS MANAGEMENT
+                        // ADMIN ONLY
+                        // ==============================
 
-                    HttpMethod.PATCH,
+                        .requestMatchers(
 
-                    "/api/accounts/**"
+                                HttpMethod.PATCH,
 
-                ).hasRole("ADMIN")
+                                "/api/accounts/**"
 
-                // ==============================
-                // ACCOUNT VIEWING
-                // ADMIN AND CUSTOMER
-                // ==============================
+                        ).hasRole("ADMIN")
 
-                .requestMatchers(
+                        // ==============================
+                        // ACCOUNT VIEWING
+                        // ADMIN AND CUSTOMER
+                        // ==============================
 
-                    HttpMethod.GET,
+                        .requestMatchers(
 
-                    "/api/accounts",
+                                HttpMethod.GET,
 
-                    "/api/accounts/**"
+                                "/api/accounts",
 
-                ).hasAnyRole("ADMIN", "CUSTOMER")
+                                "/api/accounts/**"
 
-                // ==============================
-                // DAY 6 - BENEFICIARY MANAGEMENT
-                // CUSTOMER ONLY
-                // ==============================
+                        ).hasAnyRole("ADMIN", "CUSTOMER")
 
-                .requestMatchers(
+                        // ==============================
+                        // DAY 6 - BENEFICIARY MANAGEMENT
+                        // CUSTOMER ONLY
+                        // ==============================
 
-                    "/api/beneficiaries",
+                        .requestMatchers(
 
-                    "/api/beneficiaries/**"
+                                "/api/beneficiaries",
 
-                ).hasRole("CUSTOMER")
+                                "/api/beneficiaries/**"
 
-                // ==============================
-                // DAY 7 & 8 - PAYMENTS
-                // CUSTOMER ONLY
-                // ==============================
+                        ).hasRole("CUSTOMER")
 
-                .requestMatchers(
+                        // ==============================
+                        // DAY 7 & 8 - PAYMENTS
+                        // CUSTOMER ONLY
+                        // ==============================
 
-                    "/api/payments/**"
+                        .requestMatchers(
 
-                ).hasRole("CUSTOMER")
+                                HttpMethod.POST,
+                                "/api/payments/transfer"
 
-                // ==============================
-                // DAY 9 - TRANSACTION HISTORY
-                // CUSTOMER ONLY
-                // ==============================
+                        ).hasRole("CUSTOMER")
 
-                .requestMatchers(
+                        // ==============================
+                        // DAY 9 - TRANSACTION HISTORY
+                        // CUSTOMER ONLY
+                        // ==============================
 
-                    HttpMethod.GET,
+                        .requestMatchers(
 
-                    "/api/transactions",
+                                HttpMethod.GET,
 
-                    "/api/transactions/**"
+                                "/api/transactions",
 
-                ).hasRole("CUSTOMER")
+                                "/api/transactions/**"
 
-                // ==============================
-                // DAY 10 PART 1 - AUDIT LOGS
-                // ADMIN ONLY
-                // ==============================
+                        ).hasRole("CUSTOMER")
 
-                .requestMatchers(
+                        // ==============================
+                        // DAY 10 PART 1 - AUDIT LOGS
+                        // ADMIN ONLY
+                        // ==============================
 
-                    HttpMethod.GET,
+                        .requestMatchers(
 
-                    "/api/audit-logs",
+                                HttpMethod.GET,
 
-                    "/api/audit-logs/**"
+                                "/api/audit-logs",
 
-                ).hasRole("ADMIN")
+                                "/api/audit-logs/**"
 
-                // ==============================
-                // DAY 10 PART 2 - RECONCILIATION
-                // ADMIN ONLY
-                // ==============================
+                        ).hasRole("ADMIN")
 
-                .requestMatchers(
+                        // ==============================
+                        // DAY 10 PART 2 - RECONCILIATION
+                        // ADMIN ONLY
+                        // ==============================
 
-                    "/api/reconciliation",
+                        .requestMatchers(
 
-                    "/api/reconciliation/**"
+                                "/api/reconciliation",
 
-                ).hasRole("ADMIN")
+                                "/api/reconciliation/**"
 
-                // ==============================
-                // DAY 10 PART 3 - FINANCIAL INTEGRITY
-                // ADMIN ONLY
-                // ==============================
+                        ).hasRole("ADMIN")
 
-                .requestMatchers(
+                        // ==============================
+                        // DAY 10 PART 3 - FINANCIAL INTEGRITY
+                        // ADMIN ONLY
+                        // ==============================
 
-                    HttpMethod.GET,
+                        .requestMatchers(
 
-                    "/api/integrity/report"
+                                HttpMethod.GET,
 
-                ).hasRole("ADMIN")
+                                "/api/integrity/report"
 
-                // ==============================
-                // DAY 10 PART 4 - FRAUD MONITORING
-                // ADMIN ONLY
-                // ==============================
+                        ).hasRole("ADMIN")
 
-                .requestMatchers(
+                        // ==============================
+                        // DAY 10 PART 4 - FRAUD MONITORING
+                        // ADMIN ONLY
+                        // ==============================
 
-                    "/api/fraud",
+                        .requestMatchers(
 
-                    "/api/fraud/**"
+                                "/api/fraud",
 
-                ).hasRole("ADMIN")
+                                "/api/fraud/**"
 
-                // ==============================
-                // DAY 10 PART 5 - ADMIN DASHBOARD
-                // ADMIN ONLY
-                // ==============================
+                        ).hasRole("ADMIN")
 
-                .requestMatchers(
+                        // ==============================
+                        // DAY 10 PART 5 - ADMIN DASHBOARD
+                        // ADMIN ONLY
+                        // ==============================
 
-                    HttpMethod.GET,
+                        .requestMatchers(
 
-                    "/api/admin/dashboard"
+                                HttpMethod.GET,
 
-                ).hasRole("ADMIN")
+                                "/api/admin/dashboard"
 
-                // ==============================
-                // DAY 11 - CUSTOMER PROFILE
-                // CUSTOMER ONLY
-                // ==============================
+                        ).hasRole("ADMIN")
 
-                // Get personal information
-                // Retrieve saved profile photo
+                        // ==============================
+                        // DAY 11 - CUSTOMER PROFILE
+                        // CUSTOMER ONLY
+                        // ==============================
 
-                .requestMatchers(
+                        // Get personal information
+                        // Retrieve saved profile photo
 
-                    HttpMethod.GET,
+                        .requestMatchers(
 
-                    "/api/profile",
+                                HttpMethod.GET,
 
-                    "/api/profile/image"
+                                "/api/profile",
 
-                ).hasRole("CUSTOMER")
+                                "/api/profile/image"
 
-                // Upload or replace profile photo
+                        ).hasRole("CUSTOMER")
 
-                .requestMatchers(
+                        // Upload or replace profile photo
 
-                    HttpMethod.PUT,
+                        .requestMatchers(
 
-                    "/api/profile/image"
+                                HttpMethod.PUT,
 
-                ).hasRole("CUSTOMER")
+                                "/api/profile/image"
 
-                // Delete profile photo
+                        ).hasRole("CUSTOMER")
 
-                .requestMatchers(
+                        // Delete profile photo
 
-                    HttpMethod.DELETE,
+                        .requestMatchers(
 
-                    "/api/profile/image"
+                                HttpMethod.DELETE,
 
-                ).hasRole("CUSTOMER")
+                                "/api/profile/image"
 
-                // ==============================
-                // DENY ALL OTHER REQUESTS
-                // ==============================
+                        ).hasRole("CUSTOMER")
 
-                .anyRequest().denyAll()
+                        // ==============================
+                        // DENY ALL OTHER REQUESTS
+                        // ==============================
 
-            )
+                        .anyRequest().denyAll()
 
-            // ==================================
-            // JWT RESOURCE SERVER CONFIGURATION
-            // ==================================
+                )
 
-            .oauth2ResourceServer(oauth2 ->
+                // ==================================
+                // JWT RESOURCE SERVER CONFIGURATION
+                // ==================================
+
+                .oauth2ResourceServer(oauth2 ->
 
                 oauth2.jwt(jwt ->
 
-                    jwt.jwtAuthenticationConverter(
-                        converter
-                    )
+                jwt.jwtAuthenticationConverter(
+                        converter)
 
                 )
 
-            )
+                )
 
-            // Disable default login page
+                // Disable default login page
 
-            .formLogin(form -> form.disable())
+                .formLogin(form -> form.disable())
 
-            // Disable HTTP Basic authentication
+                // Disable HTTP Basic authentication
 
-            .httpBasic(basic -> basic.disable());
+                .httpBasic(basic -> basic.disable());
 
         return http.build();
     }

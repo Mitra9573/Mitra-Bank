@@ -1,22 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
 
+import { useEffect, useState, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
 import Decimal from 'decimal.js';
 
 import { useAuth } from '../../context/AuthContext';
 
-import {
-    getCustomerAccounts
-} from '../../services/accountService';
-
-import {
-    getBeneficiaries
-} from '../../services/beneficiaryService';
-
-import {
-    transferFunds
-} from '../../services/paymentService';
+import { getCustomerAccounts } from '../../services/accountService';
+import { getBeneficiaries } from '../../services/beneficiaryService';
+import { transferFunds } from '../../services/paymentService';
 
 import {
     formatCurrency,
@@ -25,14 +17,17 @@ import {
 
 import '../../styles/fundTransfer.css';
 
-// HTTP 4xx codes that do NOT prove the payment failed
-// (timeout, conflict / in-progress, rate limit)
+import {
+    confirmTransfer,
+    transferSuccess,
+    transferError
+} from '../../utils/transferAlerts';
+
+import '../../styles/transferAlert.css';
+
 const UNCERTAIN_4XX = [408, 409, 429];
 
-// A definite rejection: the server answered with a 4xx
-// that means "this request was not processed"
 const isDefiniteRejection = (error) => {
-
     const status = error?.response?.status;
 
     return (
@@ -44,14 +39,10 @@ const isDefiniteRejection = (error) => {
 };
 
 export default function FundTransfer() {
-
     const { user } = useAuth();
-
     const location = useLocation();
 
     const customerId = user?.customerId;
-
-    // State management
 
     const [accounts, setAccounts] = useState([]);
     const [beneficiaries, setBeneficiaries] = useState([]);
@@ -62,6 +53,8 @@ export default function FundTransfer() {
 
     const [beneficiaryId, setBeneficiaryId] = useState('');
     const [amount, setAmount] = useState('');
+    const [reason, setReason] = useState('');
+
     const [loading, setLoading] = useState(true);
     const [processing, setProcessing] = useState(false);
     const [loadError, setLoadError] = useState('');
@@ -70,26 +63,17 @@ export default function FundTransfer() {
     const [pending, setPending] = useState(null);
     const [refreshCount, setRefreshCount] = useState(0);
 
-    // Prevent duplicate submissions
-
     const submittingRef = useRef(false);
     const pendingRef = useRef(null);
 
-    // ==========================================
-    // LOAD ACCOUNTS AND BENEFICIARIES
-    // ==========================================
-
     useEffect(() => {
-
         let active = true;
 
         const loadData = async () => {
-
             setLoading(true);
             setLoadError('');
 
             try {
-
                 if (!customerId) {
                     throw new Error('Customer ID unavailable.');
                 }
@@ -111,13 +95,9 @@ export default function FundTransfer() {
                     return;
                 }
 
-                // Only active accounts
-
                 const activeAccounts = accountData.filter(
                     account => account.status === 'ACTIVE'
                 );
-
-                // Only active beneficiaries
 
                 const activeBeneficiaries = beneficiaryData.filter(
                     beneficiary => beneficiary.status === 'ACTIVE'
@@ -127,7 +107,6 @@ export default function FundTransfer() {
                 setBeneficiaries(activeBeneficiaries);
 
                 setFromAccountId(previous => {
-
                     const exists = activeAccounts.some(
                         account =>
                             String(account.accountId) === previous
@@ -139,16 +118,14 @@ export default function FundTransfer() {
                 });
 
             } catch (error) {
-
                 if (active) {
                     setLoadError(
                         error.response?.data?.message ||
+                        error.message ||
                         'Unable to load transfer details.'
                     );
                 }
-
             } finally {
-
                 if (active) {
                     setLoading(false);
                 }
@@ -160,12 +137,7 @@ export default function FundTransfer() {
         return () => {
             active = false;
         };
-
     }, [customerId, refreshCount]);
-
-    // ==========================================
-    // SELECTED ACCOUNT AND BENEFICIARY
-    // ==========================================
 
     const selectedAccount = accounts.find(
         account => String(account.accountId) === fromAccountId
@@ -191,12 +163,7 @@ export default function FundTransfer() {
         ? availableBalance.minus(amount)
         : availableBalance;
 
-    // ==========================================
-    // VALIDATE TRANSFER
-    // ==========================================
-
     const validateTransfer = () => {
-
         if (!selectedAccount) {
             return 'Please select a sender account.';
         }
@@ -238,15 +205,18 @@ export default function FundTransfer() {
             return 'Invalid account or beneficiary ID.';
         }
 
+        if (!reason.trim()) {
+            return 'Please enter a transaction reason.';
+        }
+
+        if (reason.trim().length > 255) {
+            return 'Transaction reason cannot exceed 255 characters.';
+        }
+
         return '';
     };
 
-    // ==========================================
-    // EXECUTE TRANSFER
-    // ==========================================
-
     const executeTransfer = async (request) => {
-
         if (submittingRef.current) {
             return;
         }
@@ -257,7 +227,6 @@ export default function FundTransfer() {
         setError('');
 
         try {
-
             const response = await transferFunds(
                 request.payload,
                 request.key
@@ -269,62 +238,76 @@ export default function FundTransfer() {
                 );
             }
 
-            // Display confirmed transaction receipt
-
-            setReceipt(response);
+            setReceipt({
+                ...response,
+                reason: response.reason || request.payload.reason
+            });
 
             pendingRef.current = null;
-
             setPending(null);
-            setAmount('');
 
-            // Reload latest account balance
+            setAmount('');
+            setReason('');
 
             setRefreshCount(previous => previous + 1);
 
-        } catch (error) {
+        } 
+        catch (error) {
 
-            if (isDefiniteRejection(error)) {
+        const status = error.response?.status;
+        const data = error.response?.data;
 
-                // The server rejected the request, so nothing was
-                // processed. Clear the pending request and key so
-                // the user can correct the form and submit again.
+        const validationErrors = Array.isArray(data?.errors)
+            ? data.errors.map(item =>
+                typeof item === 'string'
+                    ? item
+                    : item.defaultMessage || item.message
+            ).filter(Boolean).join(', ')
+            : '';
 
-                pendingRef.current = null;
+        const message =
+            validationErrors ||
+            data?.message ||
+            data?.detail ||
+            (status === 401 ? 'Session expired. Please login again.' : '') ||
+            (status === 403 ? 'You are not authorized to perform this transfer.' : '') ||
+            (status === 400 ? 'Invalid transfer request.' : '') ||
+            'Transfer could not be confirmed.';
 
-                setPending(null);
+        console.error('Transfer failed:', {
+            status: status,
+            message: message
+        });
 
-                setError(
-                    error.response?.data?.message ||
-                    'Transfer was rejected. Please check the details and try again.'
-                );
+        if (isDefiniteRejection(error)) {
 
-            } else {
+            pendingRef.current = null;
+            setPending(null);
 
-                // Result unknown (network error, timeout, 5xx, 409...).
-                // Keep the SAME request and idempotency key for retry.
+            setError(
+                `Transfer rejected (HTTP ${status}): ${message}`
+            );
 
-                setError(
-                    (error.response?.data?.message ||
-                        'Transfer result could not be confirmed.') +
-                    ' Check the transaction status or retry the same request. Do not create a duplicate payment.'
-                );
-            }
+        } else {
 
-        } finally {
+            setError(
+                message +
+                ' Check transaction status before retrying. ' +
+                'Retry only the same payment request.'
+            );
 
-            submittingRef.current = false;
-
-            setProcessing(false);
         }
+
+    } finally {
+
+        submittingRef.current = false;
+        setProcessing(false);
+
+    }
+
     };
 
-    // ==========================================
-    // CONFIRM TRANSFER
-    // ==========================================
-
-    const handleSubmit = async event => {
-
+    const handleSubmit = async (event) => {
         event.preventDefault();
 
         if (
@@ -344,54 +327,45 @@ export default function FundTransfer() {
             return;
         }
 
-        const confirmed = window.confirm(
-            `Transfer ${formatCurrency(amount)} to ` +
-            `${selectedBeneficiary.beneficiaryName}?`
-        );
+        const confirmation = await confirmTransfer({
+            amount: amount,
+            fromAccount: "XXXX " + selectedAccount.accountNumber.slice(-4),
+            beneficiary: selectedBeneficiary.beneficiaryName,
+            toAccount: "XXXX " + selectedBeneficiary.accountNumber.slice(-4),
+            balance: selectedAccount.balance,
+            remainingBalance: remainingBalance,
+            reason: reason
+        });
 
-        if (!confirmed) {
+        if (!confirmation.isConfirmed) {
             return;
         }
 
-        // Generate a unique key for this payment
-
         const request = {
-
             key: crypto.randomUUID(),
-
             payload: {
                 fromAccountId: Number(fromAccountId),
                 beneficiaryId: Number(beneficiaryId),
-                amount: new Decimal(amount).toFixed(2)
+                amount: new Decimal(amount).toFixed(2),
+                reason: reason.trim()
             }
         };
 
         pendingRef.current = request;
-
         setPending(request);
 
         await executeTransfer(request);
     };
 
-    // Retry using the SAME key and payload
-
     const handleRetry = async () => {
-
         if (pendingRef.current) {
             await executeTransfer(pendingRef.current);
         }
     };
 
-    // ==========================================
-    // SUCCESS RECEIPT
-    // ==========================================
-
     if (receipt) {
-
         return (
-
             <div className="transfer-container">
-
                 <div className="transfer-card text-center">
 
                     <i className="bi bi-check-circle-fill transfer-success-icon" />
@@ -420,6 +394,11 @@ export default function FundTransfer() {
                     </div>
 
                     <div className="transfer-detail-row">
+                        <span>Transaction Reason</span>
+                        <strong>{receipt.reason || 'N/A'}</strong>
+                    </div>
+
+                    <div className="transfer-detail-row">
                         <span>Remaining Balance</span>
                         <strong>
                             {formatCurrency(receipt.remainingBalance)}
@@ -432,7 +411,6 @@ export default function FundTransfer() {
                     </div>
 
                     <div className="d-flex flex-wrap gap-3 mt-4">
-
                         <Link
                             to="/customer/dashboard"
                             className="btn btn-outline-primary flex-fill"
@@ -446,56 +424,43 @@ export default function FundTransfer() {
                             onClick={() => {
                                 setReceipt(null);
                                 setBeneficiaryId('');
+                                setAmount('');
+                                setReason('');
                                 setRefreshCount(previous => previous + 1);
                             }}
                         >
                             New Transfer
                         </button>
-
                     </div>
 
                 </div>
-
             </div>
         );
     }
 
-    // ==========================================
-    // LOADING STATE
-    // ==========================================
-
     if (loading && !pending) {
-
         return (
             <div className="text-center py-5">
                 <div className="spinner-border text-primary" />
-                <p className="mt-3">Loading transfer details...</p>
+                <p className="mt-3">
+                    Loading transfer details...
+                </p>
             </div>
         );
     }
 
-    // ==========================================
-    // MAIN FRONTEND
-    // ==========================================
-
     return (
-
         <div className="transfer-container">
 
             <div className="transfer-header">
-
                 <h2>Fund Transfer</h2>
-
                 <p>
                     Send money securely to your beneficiaries
                 </p>
-
             </div>
 
             {loadError && (
-
                 <div className="alert alert-danger">
-
                     {loadError}
 
                     <button
@@ -508,9 +473,7 @@ export default function FundTransfer() {
                     >
                         Try Again
                     </button>
-
                 </div>
-
             )}
 
             {error && (
@@ -520,13 +483,17 @@ export default function FundTransfer() {
             )}
 
             {pending && (
-
                 <div className="alert alert-warning">
-
-                    <strong>Payment request pending confirmation</strong>
+                    <strong>
+                        Payment request pending confirmation
+                    </strong>
 
                     <p className="mt-2">
                         Amount: {formatCurrency(pending.payload.amount)}
+                    </p>
+
+                    <p>
+                        Reason: {pending.payload.reason}
                     </p>
 
                     <button
@@ -539,23 +506,16 @@ export default function FundTransfer() {
                             ? 'Processing...'
                             : 'Retry Same Transfer'}
                     </button>
-
                 </div>
-
             )}
 
             <div className="transfer-card">
 
-                {/* Available Balance */}
-
                 <div className="transfer-balance">
-
                     <p>Available Balance</p>
-
                     <h1>
                         {formatCurrency(availableBalance.toFixed(2))}
                     </h1>
-
                 </div>
 
                 {accounts.length === 0 && (
@@ -565,9 +525,7 @@ export default function FundTransfer() {
                 )}
 
                 {beneficiaries.length === 0 && (
-
                     <div className="alert alert-warning">
-
                         No active beneficiaries available.
 
                         <Link
@@ -576,13 +534,10 @@ export default function FundTransfer() {
                         >
                             Manage Beneficiaries
                         </Link>
-
                     </div>
-
                 )}
 
                 <form onSubmit={handleSubmit}>
-
                     <fieldset
                         disabled={
                             processing ||
@@ -591,10 +546,7 @@ export default function FundTransfer() {
                         }
                     >
 
-                        {/* Sender Account */}
-
                         <div className="mb-4">
-
                             <label
                                 htmlFor="fromAccount"
                                 className="form-label"
@@ -611,11 +563,11 @@ export default function FundTransfer() {
                                 }
                                 required
                             >
-
-                                <option value="">Select Account</option>
+                                <option value="">
+                                    Select Account
+                                </option>
 
                                 {accounts.map(account => (
-
                                     <option
                                         key={account.accountId}
                                         value={account.accountId}
@@ -626,17 +578,11 @@ export default function FundTransfer() {
                                         {' - '}
                                         {formatCurrency(account.balance)}
                                     </option>
-
                                 ))}
-
                             </select>
-
                         </div>
 
-                        {/* Beneficiary */}
-
                         <div className="mb-4">
-
                             <label
                                 htmlFor="beneficiary"
                                 className="form-label"
@@ -653,11 +599,11 @@ export default function FundTransfer() {
                                 }
                                 required
                             >
-
-                                <option value="">Select Beneficiary</option>
+                                <option value="">
+                                    Select Beneficiary
+                                </option>
 
                                 {beneficiaries.map(beneficiary => (
-
                                     <option
                                         key={beneficiary.beneficiaryId}
                                         value={beneficiary.beneficiaryId}
@@ -666,17 +612,11 @@ export default function FundTransfer() {
                                         {' - '}
                                         {maskAccountNumber(beneficiary.accountNumber)}
                                     </option>
-
                                 ))}
-
                             </select>
-
                         </div>
 
-                        {/* Transfer Amount */}
-
                         <div className="mb-3">
-
                             <label
                                 htmlFor="transferAmount"
                                 className="form-label"
@@ -685,7 +625,6 @@ export default function FundTransfer() {
                             </label>
 
                             <div className="input-group">
-
                                 <span className="input-group-text">
                                     ₹
                                 </span>
@@ -697,17 +636,39 @@ export default function FundTransfer() {
                                     className="form-control"
                                     placeholder="Enter amount"
                                     value={amount}
-                                    onChange={(event) =>
+                                    onChange={event =>
                                         setAmount(event.target.value)
                                     }
                                     required
                                 />
-
                             </div>
-
                         </div>
 
-                        {/* Transfer Summary */}
+                        <div className="mb-4">
+                            <label
+                                htmlFor="transactionReason"
+                                className="form-label"
+                            >
+                                Transaction Reason
+                            </label>
+
+                            <textarea
+                                id="transactionReason"
+                                className="form-control"
+                                rows="3"
+                                maxLength="255"
+                                placeholder="Enter reason for this transfer"
+                                value={reason}
+                                onChange={event =>
+                                    setReason(event.target.value)
+                                }
+                                required
+                            />
+
+                            <small className="text-muted">
+                                {reason.length}/255 characters
+                            </small>
+                        </div>
 
                         <div className="transfer-summary">
 
@@ -746,7 +707,9 @@ export default function FundTransfer() {
                             disabled={
                                 processing ||
                                 accounts.length === 0 ||
-                                beneficiaries.length === 0
+                                beneficiaries.length === 0 ||
+                                Boolean(pending) ||
+                                Boolean(loadError)
                             }
                         >
                             <i className="bi bi-arrow-left-right me-2" />
@@ -757,11 +720,9 @@ export default function FundTransfer() {
                         </button>
 
                     </fieldset>
-
                 </form>
 
             </div>
-
         </div>
     );
 }

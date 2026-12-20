@@ -1,7 +1,9 @@
+
 package com.bank.banking_app.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -13,7 +15,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import java.time.ZoneOffset;
 
 @Entity
 @Table(name = "transactions")
@@ -46,6 +47,9 @@ public class BankTransaction {
 
     @Column(length = 30)
     private String status = "PENDING";
+
+    @Column(name = "reason", length = 255)
+    private String reason;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -107,6 +111,14 @@ public class BankTransaction {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public void setReason(String reason) {
+        this.reason = reason;
     }
 
     public LocalDateTime getCreatedAt() {

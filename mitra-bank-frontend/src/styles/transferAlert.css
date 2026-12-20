@@ -1,0 +1,64 @@
+
+.bank-alert-popup {
+    border: 1px solid #315476;
+    border-radius: 22px !important;
+    box-shadow: 0 0 45px rgba(37, 99, 235, 0.25);
+    padding: 25px !important;
+}
+
+.transfer-alert-details {
+    background: linear-gradient(
+        135deg,
+        #102b43,
+        #152f4c
+    );
+
+    padding: 18px;
+    border: 1px solid #315476;
+    border-radius: 14px;
+    text-align: left;
+}
+
+.transfer-alert-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 13px 0;
+    border-bottom: 1px solid #29445d;
+    font-size: 14px;
+}
+
+.transfer-alert-row:last-child {
+    border-bottom: none;
+}
+
+.transfer-alert-row span {
+    color: #a8bfd4;
+}
+
+.transfer-alert-row strong {
+    color: #ffffff;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.transfer-alert-row .remaining-balance {
+    color: #4ade80;
+}
+
+.bank-alert-popup .swal2-title {
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.bank-alert-popup .swal2-html-container {
+    white-space: pre-line;
+}
+
+.bank-alert-popup .swal2-confirm,
+.bank-alert-popup .swal2-cancel {
+    border-radius: 10px;
+    padding: 12px 24px;
+    font-weight: 600;
+}

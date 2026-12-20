@@ -1,3 +1,4 @@
+
 package com.bank.banking_app.repository;
 
 import java.util.List;
@@ -17,26 +18,22 @@ import jakarta.persistence.LockModeType;
 public interface BeneficiaryRepository
         extends JpaRepository<Beneficiary, Long> {
 
-    // 1. Check whether beneficiary already exists
     boolean existsByCustomer_CustomerIdAndAccountNumber(
-            Long customerId,
-            String accountNumber
+        Long customerId,
+        String accountNumber
     );
 
-    // 2. Retrieve all beneficiaries belonging to a customer
-    // Ordered by beneficiary ID in descending order
     List<Beneficiary>
         findByCustomer_CustomerIdOrderByBeneficiaryIdDesc(
             Long customerId
-    );
+        );
 
-    // 3. Find and lock beneficiary during fund transfer
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
-            SELECT b FROM Beneficiary b
-            WHERE b.beneficiaryId = :beneficiaryId
-            """)
+        SELECT b FROM Beneficiary b
+        WHERE b.beneficiaryId = :beneficiaryId
+        """)
     Optional<Beneficiary> findByIdForUpdate(
-            @Param("beneficiaryId") Long beneficiaryId
+        @Param("beneficiaryId") Long beneficiaryId
     );
 }

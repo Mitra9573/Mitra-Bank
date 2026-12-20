@@ -26,11 +26,9 @@ import com.bank.banking_app.security.CurrentUserService;
 
 @Service
 @Transactional(readOnly = true)
-public class TransactionServiceImpl
-        implements TransactionService {
+public class TransactionServiceImpl implements TransactionService {
 
     private final TransactionRepository transactionRepository;
-
     private final CurrentUserService currentUserService;
 
     public TransactionServiceImpl(
@@ -52,30 +50,37 @@ public class TransactionServiceImpl
 
         Long customerId = getCurrentCustomerId();
 
+        if (direction == null || status == null) {
+            throw new BusinessException(
+                    "Direction and status are required",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+
         direction = direction.toUpperCase(Locale.ROOT);
         status = status.toUpperCase(Locale.ROOT);
 
-        if (!Set.of("ALL", "DEBIT", "CREDIT")
-                .contains(direction)) {
-
+        if (!Set.of("ALL", "DEBIT", "CREDIT").contains(direction)) {
             throw new BusinessException(
                     "Invalid transaction direction",
-                    HttpStatus.BAD_REQUEST);
+                    HttpStatus.BAD_REQUEST
+            );
         }
 
-        if (!Set.of("ALL", "SUCCESS", "FAILED",
-                "PENDING", "REVERSED").contains(status)) {
-
+        if (!Set.of(
+                "ALL", "SUCCESS", "FAILED", "PENDING", "REVERSED"
+        ).contains(status)) {
             throw new BusinessException(
                     "Invalid transaction status",
-                    HttpStatus.BAD_REQUEST);
+                    HttpStatus.BAD_REQUEST
+            );
         }
 
         if (page < 0 || size < 1 || size > 100) {
-
             throw new BusinessException(
                     "Invalid page or size. Maximum size is 100",
-                    HttpStatus.BAD_REQUEST);
+                    HttpStatus.BAD_REQUEST
+            );
         }
 
         LocalDate minimumDate = LocalDate.of(1900, 1, 1);
@@ -93,13 +98,12 @@ public class TransactionServiceImpl
 
             throw new BusinessException(
                     "Invalid transaction date range",
-                    HttpStatus.BAD_REQUEST);
+                    HttpStatus.BAD_REQUEST
+            );
         }
 
         LocalDateTime startDate = start.atStartOfDay();
-
-        LocalDateTime endDate =
-                end.plusDays(1).atStartOfDay();
+        LocalDateTime endDate = end.plusDays(1).atStartOfDay();
 
         Pageable pageable = PageRequest.of(
                 page,
@@ -144,13 +148,14 @@ public class TransactionServiceImpl
         Long customerId = getCurrentCustomerId();
 
         BankTransaction transaction =
-                transactionRepository
-                        .findOwnedTransaction(
-                                transactionId,
-                                customerId)
-                        .orElseThrow(() ->
-                                new ResourceNotFoundException(
-                                        "Transaction not found"));
+                transactionRepository.findOwnedTransaction(
+                        transactionId,
+                        customerId
+                ).orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Transaction not found"
+                        )
+                );
 
         return mapToResponse(transaction, customerId);
     }
@@ -165,7 +170,8 @@ public class TransactionServiceImpl
 
             throw new BusinessException(
                     "Access denied",
-                    HttpStatus.FORBIDDEN);
+                    HttpStatus.FORBIDDEN
+            );
         }
 
         return customer.getCustomerId();
@@ -175,17 +181,20 @@ public class TransactionServiceImpl
             BankTransaction transaction,
             Long customerId) {
 
+        var fromAccount = transaction.getFromAccount();
+        var toAccount = transaction.getToAccount();
+
+        var senderCustomer = fromAccount.getCustomer();
+        var receiverCustomer = toAccount.getCustomer();
+
+        String senderName = senderCustomer.getFullName();
+        String receiverName = receiverCustomer.getFullName();
+
         boolean senderOwned =
-                transaction.getFromAccount()
-                        .getCustomer()
-                        .getCustomerId()
-                        .equals(customerId);
+                senderCustomer.getCustomerId().equals(customerId);
 
         boolean receiverOwned =
-                transaction.getToAccount()
-                        .getCustomer()
-                        .getCustomerId()
-                        .equals(customerId);
+                receiverCustomer.getCustomerId().equals(customerId);
 
         String direction;
 
@@ -193,42 +202,27 @@ public class TransactionServiceImpl
             direction = "INTERNAL";
         } else if (senderOwned) {
             direction = "DEBIT";
-        } else {
+        } else if (receiverOwned) {
             direction = "CREDIT";
+        } else {
+            throw new BusinessException(
+                    "Access denied",
+                    HttpStatus.FORBIDDEN
+            );
         }
 
-        String senderName =
-                transaction.getFromAccount()
-                        .getCustomer()
-                        .getFullName();
-
-        String receiverName =
-                transaction.getToAccount()
-                        .getCustomer()
-                        .getFullName();
-
         return new TransactionResponse(
-
                 transaction.getTransactionId(),
-
                 transaction.getReferenceNumber(),
-
-                transaction.getFromAccount().getAccountId(),
-
-                transaction.getToAccount().getAccountId(),
-
                 senderName,
-
                 receiverName,
-
+                fromAccount.getAccountId(),
+                toAccount.getAccountId(),
                 transaction.getAmount(),
-
                 direction,
-
                 transaction.getTransactionType(),
-
                 transaction.getStatus(),
-
+                transaction.getReason(),
                 transaction.getCreatedAt()
         );
     }
