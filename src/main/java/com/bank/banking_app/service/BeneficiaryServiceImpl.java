@@ -25,436 +25,392 @@ import com.bank.banking_app.security.CurrentUserService;
 @Service
 @Transactional
 public class BeneficiaryServiceImpl
-        implements BeneficiaryService {
+                implements BeneficiaryService {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(
-                    BeneficiaryServiceImpl.class
-            );
+        private static final Logger log = LoggerFactory.getLogger(
+                        BeneficiaryServiceImpl.class);
 
-    private final BeneficiaryRepository beneficiaryRepository;
+        private final BeneficiaryRepository beneficiaryRepository;
 
-    private final AccountRepository accountRepository;
+        private final AccountRepository accountRepository;
 
-    private final CurrentUserService currentUserService;
+        private final CurrentUserService currentUserService;
 
-    // Constructor injection
+        // Constructor injection
 
-    public BeneficiaryServiceImpl(
-            BeneficiaryRepository beneficiaryRepository,
-            AccountRepository accountRepository,
-            CurrentUserService currentUserService) {
+        public BeneficiaryServiceImpl(
+                        BeneficiaryRepository beneficiaryRepository,
+                        AccountRepository accountRepository,
+                        CurrentUserService currentUserService) {
 
-        this.beneficiaryRepository = beneficiaryRepository;
-        this.accountRepository = accountRepository;
-        this.currentUserService = currentUserService;
-    }
-
-    // 1. ADD BENEFICIARY
-
-    @Override
-    public BeneficiaryResponse addBeneficiary(
-            BeneficiaryRequest request) {
-
-        Customer customer = getAuthenticatedCustomer();
-
-        String accountNumber = request.accountNumber();
-
-        // Validate bank name
-
-        if (!"Mitra Bank".equalsIgnoreCase(
-                request.bankName().trim())) {
-
-            throw new BusinessException(
-                    "Only Mitra Bank beneficiaries are supported",
-                    HttpStatus.BAD_REQUEST
-            );
+                this.beneficiaryRepository = beneficiaryRepository;
+                this.accountRepository = accountRepository;
+                this.currentUserService = currentUserService;
         }
 
-        // Validate destination account
+        // 1. ADD BENEFICIARY
 
-        validateDestinationAccount(
-                accountNumber,
-                customer.getCustomerId()
-        );
+        @Override
+        public BeneficiaryResponse addBeneficiary(
+                        BeneficiaryRequest request) {
 
-        // Check duplicate beneficiary
+                Customer customer = getAuthenticatedCustomer();
 
-        boolean exists = beneficiaryRepository
-                .existsByCustomer_CustomerIdAndAccountNumber(
-                        customer.getCustomerId(),
-                        accountNumber
-                );
+                String accountNumber = request.accountNumber();
 
-        if (exists) {
+                // Validate bank name
 
-            throw new BusinessException(
-                    "Beneficiary already exists. Reactivate it if inactive.",
-                    HttpStatus.CONFLICT
-            );
+                if (!"Mitra Bank".equalsIgnoreCase(
+                                request.bankName().trim())) {
+
+                        throw new BusinessException(
+                                        "Only Mitra Bank beneficiaries are supported",
+                                        HttpStatus.BAD_REQUEST);
+                }
+
+                // Validate destination account
+
+                validateDestinationAccount(
+                                accountNumber,
+                                customer.getCustomerId());
+
+                // Check duplicate beneficiary
+
+                boolean exists = beneficiaryRepository
+                                .existsByCustomer_CustomerIdAndAccountNumber(
+                                                customer.getCustomerId(),
+                                                accountNumber);
+
+                if (exists) {
+
+                        throw new BusinessException(
+                                        "Beneficiary already exists. Reactivate it if inactive.",
+                                        HttpStatus.CONFLICT);
+                }
+
+                // Create entity
+
+                Beneficiary beneficiary = new Beneficiary();
+
+                beneficiary.setCustomer(customer);
+
+                beneficiary.setBeneficiaryName(
+                                request.beneficiaryName().trim());
+
+                beneficiary.setAccountNumber(accountNumber);
+
+                beneficiary.setBankName("Mitra Bank");
+
+                beneficiary.setStatus("ACTIVE");
+
+                Beneficiary savedBeneficiary;
+
+                try {
+
+                        savedBeneficiary = beneficiaryRepository.saveAndFlush(
+                                        beneficiary);
+
+                } catch (DataIntegrityViolationException ex) {
+
+                        if (isDuplicateBeneficiary(ex)) {
+
+                                throw new BusinessException(
+                                                "Beneficiary already exists",
+                                                HttpStatus.CONFLICT);
+                        }
+
+                        throw ex;
+                }
+
+                log.info(
+                                "Beneficiary creation flushed: customerId={}, beneficiaryId={}",
+                                customer.getCustomerId(),
+                                savedBeneficiary.getBeneficiaryId());
+
+                return mapToResponse(savedBeneficiary);
         }
 
-        // Create entity
+        // 2. GET BENEFICIARY BY ID
 
-        Beneficiary beneficiary = new Beneficiary();
+        @Override
+        @Transactional(readOnly = true)
+        public BeneficiaryResponse getBeneficiaryById(
+                        Long beneficiaryId) {
 
-        beneficiary.setCustomer(customer);
+                Customer customer = getAuthenticatedCustomer();
 
-        beneficiary.setBeneficiaryName(
-                request.beneficiaryName().trim()
-        );
+                Beneficiary beneficiary = findOwnedBeneficiary(
+                                beneficiaryId,
+                                customer);
 
-        beneficiary.setAccountNumber(accountNumber);
-
-        beneficiary.setBankName("Mitra Bank");
-
-        beneficiary.setStatus("ACTIVE");
-
-        Beneficiary savedBeneficiary;
-
-        try {
-
-            savedBeneficiary =
-                    beneficiaryRepository.saveAndFlush(
-                            beneficiary
-                    );
-
-        } catch (DataIntegrityViolationException ex) {
-
-            if (isDuplicateBeneficiary(ex)) {
-
-                throw new BusinessException(
-                        "Beneficiary already exists",
-                        HttpStatus.CONFLICT
-                );
-            }
-
-            throw ex;
+                return mapToResponse(beneficiary);
         }
 
-        log.info(
-                "Beneficiary creation flushed: customerId={}, beneficiaryId={}",
-                customer.getCustomerId(),
-                savedBeneficiary.getBeneficiaryId()
-        );
+        // 3. GET ALL BENEFICIARIES
 
-        return mapToResponse(savedBeneficiary);
-    }
+        @Override
+        @Transactional(readOnly = true)
+        public List<BeneficiaryResponse> getAllBeneficiaries() {
 
-    // 2. GET BENEFICIARY BY ID
+                Customer customer = getAuthenticatedCustomer();
 
-    @Override
-    @Transactional(readOnly = true)
-    public BeneficiaryResponse getBeneficiaryById(
-            Long beneficiaryId) {
-
-        Customer customer = getAuthenticatedCustomer();
-
-        Beneficiary beneficiary = findOwnedBeneficiary(
-                beneficiaryId,
-                customer
-        );
-
-        return mapToResponse(beneficiary);
-    }
-
-    // 3. GET ALL BENEFICIARIES
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<BeneficiaryResponse> getAllBeneficiaries() {
-
-        Customer customer = getAuthenticatedCustomer();
-
-        return beneficiaryRepository
-                .findByCustomer_CustomerIdOrderByBeneficiaryIdDesc(
-                        customer.getCustomerId()
-                )
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
-    }
-
-    // 4. UPDATE BENEFICIARY NAME
-
-    @Override
-    public BeneficiaryResponse updateBeneficiary(
-            Long beneficiaryId,
-            BeneficiaryUpdateRequest request) {
-
-        Customer customer = getAuthenticatedCustomer();
-
-        Beneficiary beneficiary = findOwnedBeneficiary(
-                beneficiaryId,
-                customer
-        );
-
-        if (!"ACTIVE".equals(beneficiary.getStatus())) {
-
-            throw new BusinessException(
-                    "Only active beneficiaries can be updated",
-                    HttpStatus.CONFLICT
-            );
+                return beneficiaryRepository
+                                .findByCustomer_CustomerIdOrderByBeneficiaryIdDesc(
+                                                customer.getCustomerId())
+                                .stream()
+                                .map(this::mapToResponse)
+                                .toList();
         }
 
-        beneficiary.setBeneficiaryName(
-                request.beneficiaryName().trim()
-        );
+        // 4. UPDATE BENEFICIARY NAME
 
-        Beneficiary updatedBeneficiary =
-                beneficiaryRepository.saveAndFlush(
-                        beneficiary
-                );
+        @Override
+        public BeneficiaryResponse updateBeneficiary(
+                        Long beneficiaryId,
+                        BeneficiaryUpdateRequest request) {
 
-        log.info(
-                "Beneficiary name update flushed: beneficiaryId={}, customerId={}",
-                beneficiaryId,
-                customer.getCustomerId()
-        );
+                Customer customer = getAuthenticatedCustomer();
 
-        return mapToResponse(updatedBeneficiary);
-    }
+                Beneficiary beneficiary = findOwnedBeneficiary(
+                                beneficiaryId,
+                                customer);
 
-    // 5. UPDATE BENEFICIARY STATUS
+                if (!"ACTIVE".equals(beneficiary.getStatus())) {
 
-    @Override
-    public BeneficiaryResponse updateBeneficiaryStatus(
-            Long beneficiaryId,
-            BeneficiaryStatusRequest request) {
+                        throw new BusinessException(
+                                        "Only active beneficiaries can be updated",
+                                        HttpStatus.CONFLICT);
+                }
 
-        Customer customer = getAuthenticatedCustomer();
+                beneficiary.setBeneficiaryName(
+                                request.beneficiaryName().trim());
 
-        Beneficiary beneficiary = findOwnedBeneficiary(
-                beneficiaryId,
-                customer
-        );
+                Beneficiary updatedBeneficiary = beneficiaryRepository.saveAndFlush(
+                                beneficiary);
 
-        String currentStatus = beneficiary.getStatus();
+                log.info(
+                                "Beneficiary name update flushed: beneficiaryId={}, customerId={}",
+                                beneficiaryId,
+                                customer.getCustomerId());
 
-        String newStatus = request.status();
-
-        if (!"ACTIVE".equals(newStatus)
-                && !"INACTIVE".equals(newStatus)) {
-
-            throw new BusinessException(
-                    "Invalid beneficiary status",
-                    HttpStatus.BAD_REQUEST
-            );
+                return mapToResponse(updatedBeneficiary);
         }
 
-        if ("BLOCKED".equals(currentStatus)) {
+        // 5. UPDATE BENEFICIARY STATUS
 
-            throw new BusinessException(
-                    "Blocked beneficiary cannot be modified",
-                    HttpStatus.CONFLICT
-            );
+        @Override
+        public BeneficiaryResponse updateBeneficiaryStatus(
+                        Long beneficiaryId,
+                        BeneficiaryStatusRequest request) {
+
+                Customer customer = getAuthenticatedCustomer();
+
+                Beneficiary beneficiary = findOwnedBeneficiary(
+                                beneficiaryId,
+                                customer);
+
+                String currentStatus = beneficiary.getStatus();
+
+                String newStatus = request.status();
+
+                if (!"ACTIVE".equals(newStatus)
+                                && !"INACTIVE".equals(newStatus)) {
+
+                        throw new BusinessException(
+                                        "Invalid beneficiary status",
+                                        HttpStatus.BAD_REQUEST);
+                }
+
+                if ("BLOCKED".equals(currentStatus)) {
+
+                        throw new BusinessException(
+                                        "Blocked beneficiary cannot be modified",
+                                        HttpStatus.CONFLICT);
+                }
+
+                // Validate destination before activation
+
+                if ("ACTIVE".equals(newStatus)) {
+
+                        validateDestinationAccount(
+                                        beneficiary.getAccountNumber(),
+                                        customer.getCustomerId());
+                }
+
+                // Avoid unnecessary update
+
+                if (newStatus.equals(currentStatus)) {
+
+                        return mapToResponse(beneficiary);
+                }
+
+                beneficiary.setStatus(newStatus);
+
+                Beneficiary updatedBeneficiary = beneficiaryRepository.saveAndFlush(
+                                beneficiary);
+
+                log.info(
+                                "Beneficiary status update flushed: beneficiaryId={}, oldStatus={}, newStatus={}",
+                                beneficiaryId,
+                                currentStatus,
+                                newStatus);
+
+                return mapToResponse(updatedBeneficiary);
         }
 
-        // Validate destination before activation
+        // 6. SOFT DELETE BENEFICIARY
 
-        if ("ACTIVE".equals(newStatus)) {
+        @Override
+        public void deleteBeneficiary(Long beneficiaryId) {
 
-            validateDestinationAccount(
-                    beneficiary.getAccountNumber(),
-                    customer.getCustomerId()
-            );
+                Customer customer = getAuthenticatedCustomer();
+
+                Beneficiary beneficiary = findOwnedBeneficiary(
+                                beneficiaryId,
+                                customer);
+
+                if ("BLOCKED".equals(beneficiary.getStatus())) {
+
+                        throw new BusinessException(
+                                        "Blocked beneficiary cannot be deleted",
+                                        HttpStatus.CONFLICT);
+                }
+
+                if ("INACTIVE".equals(beneficiary.getStatus())) {
+
+                        return;
+                }
+
+                beneficiary.setStatus("INACTIVE");
+
+                beneficiaryRepository.saveAndFlush(beneficiary);
+
+                log.info(
+                                "Beneficiary deactivation flushed: beneficiaryId={}, customerId={}",
+                                beneficiaryId,
+                                customer.getCustomerId());
         }
 
-        // Avoid unnecessary update
+        // 7. GET AUTHENTICATED CUSTOMER
 
-        if (newStatus.equals(currentStatus)) {
+        private Customer getAuthenticatedCustomer() {
 
-            return mapToResponse(beneficiary);
+                Customer customer = currentUserService.getCurrentCustomer();
+
+                if (!"CUSTOMER".equals(customer.getRole())) {
+
+                        throw new BusinessException(
+                                        "Customer access required",
+                                        HttpStatus.FORBIDDEN);
+                }
+
+                return customer;
         }
 
-        beneficiary.setStatus(newStatus);
+        // 8. VALIDATE BENEFICIARY OWNERSHIP
 
-        Beneficiary updatedBeneficiary =
-                beneficiaryRepository.saveAndFlush(
-                        beneficiary
-                );
+        private Beneficiary findOwnedBeneficiary(
+                        Long beneficiaryId,
+                        Customer customer) {
 
-        log.info(
-                "Beneficiary status update flushed: beneficiaryId={}, oldStatus={}, newStatus={}",
-                beneficiaryId,
-                currentStatus,
-                newStatus
-        );
+                Beneficiary beneficiary = beneficiaryRepository
+                                .findById(beneficiaryId)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Beneficiary not found"));
 
-        return mapToResponse(updatedBeneficiary);
-    }
+                Long ownerId = beneficiary.getCustomer().getCustomerId();
 
-    // 6. SOFT DELETE BENEFICIARY
+                if (!ownerId.equals(customer.getCustomerId())) {
 
-    @Override
-    public void deleteBeneficiary(Long beneficiaryId) {
+                        throw new BusinessException(
+                                        "You are not authorized to access this beneficiary",
+                                        HttpStatus.FORBIDDEN);
+                }
 
-        Customer customer = getAuthenticatedCustomer();
-
-        Beneficiary beneficiary = findOwnedBeneficiary(
-                beneficiaryId,
-                customer
-        );
-
-        if ("BLOCKED".equals(beneficiary.getStatus())) {
-
-            throw new BusinessException(
-                    "Blocked beneficiary cannot be deleted",
-                    HttpStatus.CONFLICT
-            );
+                return beneficiary;
         }
 
-        if ("INACTIVE".equals(beneficiary.getStatus())) {
+        // 9. VALIDATE DESTINATION ACCOUNT
 
-            return;
+        private void validateDestinationAccount(
+                        String accountNumber,
+                        Long customerId) {
+
+                Account destinationAccount = accountRepository
+                                .findByAccountNumber(accountNumber)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Destination account not found"));
+
+                // Prevent adding own account
+
+                if (destinationAccount.getCustomer()
+                                .getCustomerId().equals(customerId)) {
+
+                        throw new BusinessException(
+                                        "You cannot add your own account as a beneficiary",
+                                        HttpStatus.BAD_REQUEST);
+                }
+
+                // Validate account status
+
+                if (!"ACTIVE".equals(
+                                destinationAccount.getStatus())) {
+
+                        throw new BusinessException(
+                                        "Destination account is not active",
+                                        HttpStatus.CONFLICT);
+                }
+
+                // Validate receiver customer status
+
+                if (!"ACTIVE".equals(
+                                destinationAccount.getCustomer().getStatus())) {
+
+                        throw new BusinessException(
+                                        "Destination customer is not active",
+                                        HttpStatus.CONFLICT);
+                }
         }
 
-        beneficiary.setStatus("INACTIVE");
+        // 10. HANDLE DUPLICATE DATABASE CONSTRAINT
 
-        beneficiaryRepository.saveAndFlush(beneficiary);
+        private boolean isDuplicateBeneficiary(Throwable ex) {
 
-        log.info(
-                "Beneficiary deactivation flushed: beneficiaryId={}, customerId={}",
-                beneficiaryId,
-                customer.getCustomerId()
-        );
-    }
+                Throwable cause = ex;
 
-    // 7. GET AUTHENTICATED CUSTOMER
+                while (cause != null) {
 
-    private Customer getAuthenticatedCustomer() {
+                        if (cause instanceof org.hibernate.exception.ConstraintViolationException violation) {
 
-        Customer customer =
-                currentUserService.getCurrentCustomer();
+                                return "uq_beneficiary_customer_account"
+                                                .equals(violation.getConstraintName());
+                        }
 
-        if (!"CUSTOMER".equals(customer.getRole())) {
+                        cause = cause.getCause();
+                }
 
-            throw new BusinessException(
-                    "Customer access required",
-                    HttpStatus.FORBIDDEN
-            );
+                return false;
         }
 
-        return customer;
-    }
+        // 11. CONVERT ENTITY TO RESPONSE DTO
 
-    // 8. VALIDATE BENEFICIARY OWNERSHIP
+        private BeneficiaryResponse mapToResponse(
+                        Beneficiary beneficiary) {
 
-    private Beneficiary findOwnedBeneficiary(
-            Long beneficiaryId,
-            Customer customer) {
+                return new BeneficiaryResponse(
 
-        Beneficiary beneficiary = beneficiaryRepository
-                .findById(beneficiaryId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Beneficiary not found"
-                        )
-                );
+                                beneficiary.getBeneficiaryId(),
 
-        Long ownerId =
-                beneficiary.getCustomer().getCustomerId();
+                                beneficiary.getCustomer().getCustomerId(),
 
-        if (!ownerId.equals(customer.getCustomerId())) {
+                                beneficiary.getBeneficiaryName(),
 
-            throw new BusinessException(
-                    "You are not authorized to access this beneficiary",
-                    HttpStatus.FORBIDDEN
-            );
+                                beneficiary.getAccountNumber(),
+
+                                beneficiary.getBankName(),
+
+                                beneficiary.getStatus(),
+
+                                beneficiary.getCreatedAt());
         }
-
-        return beneficiary;
-    }
-
-    // 9. VALIDATE DESTINATION ACCOUNT
-
-    private void validateDestinationAccount(
-            String accountNumber,
-            Long customerId) {
-
-        Account destinationAccount = accountRepository
-                .findByAccountNumber(accountNumber)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Destination account not found"
-                        )
-                );
-
-        // Prevent adding own account
-
-        if (destinationAccount.getCustomer()
-                .getCustomerId().equals(customerId)) {
-
-            throw new BusinessException(
-                    "You cannot add your own account as a beneficiary",
-                    HttpStatus.BAD_REQUEST
-            );
-        }
-
-        // Validate account status
-
-        if (!"ACTIVE".equals(
-                destinationAccount.getStatus())) {
-
-            throw new BusinessException(
-                    "Destination account is not active",
-                    HttpStatus.CONFLICT
-            );
-        }
-
-        // Validate receiver customer status
-
-        if (!"ACTIVE".equals(
-                destinationAccount.getCustomer().getStatus())) {
-
-            throw new BusinessException(
-                    "Destination customer is not active",
-                    HttpStatus.CONFLICT
-            );
-        }
-    }
-
-    // 10. HANDLE DUPLICATE DATABASE CONSTRAINT
-
-    private boolean isDuplicateBeneficiary(Throwable ex) {
-
-        Throwable cause = ex;
-
-        while (cause != null) {
-
-            if (cause instanceof
-                    org.hibernate.exception.ConstraintViolationException violation) {
-
-                return "uq_beneficiary_customer_account"
-                        .equals(violation.getConstraintName());
-            }
-
-            cause = cause.getCause();
-        }
-
-        return false;
-    }
-
-    // 11. CONVERT ENTITY TO RESPONSE DTO
-
-    private BeneficiaryResponse mapToResponse(
-            Beneficiary beneficiary) {
-
-        return new BeneficiaryResponse(
-
-                beneficiary.getBeneficiaryId(),
-
-                beneficiary.getCustomer().getCustomerId(),
-
-                beneficiary.getBeneficiaryName(),
-
-                beneficiary.getAccountNumber(),
-
-                beneficiary.getBankName(),
-
-                beneficiary.getStatus(),
-
-                beneficiary.getCreatedAt()
-        );
-    }
 }

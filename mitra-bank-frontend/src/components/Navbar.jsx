@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+import { useProfilePhoto } from '../context/ProfilePhotoContext';
 import {
 
     Link,
@@ -18,6 +20,16 @@ export default function Navbar({ onToggleSidebar }) {
     const { user, logout } = useAuth();
 
     const navigate = useNavigate();
+    const fileInput = useRef(null);
+    const { choosePhoto } = useProfilePhoto();
+
+    const handlePhoto = event => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        choosePhoto(file);
+        navigate('/customer/profile');
+    };
 
     // ==========================================
     // 1. HANDLE LOGOUT
@@ -93,21 +105,15 @@ export default function Navbar({ onToggleSidebar }) {
 
                 {user?.role === 'CUSTOMER' ? (
 
-                    <Link
-
-                        to="/customer/profile"
-
-                        className="profile-avatar-link"
-
-                        aria-label="Open my profile"
-
-                        title="View My Profile"
-
-                    >
-
-                        <ProfileAvatar size={42} />
-
-                    </Link>
+                    <>
+                        <input ref={fileInput} type="file" accept="image/jpeg,image/png"
+                            hidden onChange={handlePhoto} aria-label="Choose profile picture" />
+                        <button type="button" className="profile-avatar-link btn p-0 border-0"
+                            aria-label="Upload or change profile picture" title="Change profile picture"
+                            onClick={() => fileInput.current?.click()}>
+                            <ProfileAvatar size={42} />
+                        </button>
+                    </>
 
                 ) : (
 
@@ -121,7 +127,9 @@ export default function Navbar({ onToggleSidebar }) {
 
                     <strong>
 
-                        {user?.fullName}
+                        {user?.role === 'CUSTOMER'
+                            ? <Link className="text-reset text-decoration-none" to="/customer/profile">{user.fullName}</Link>
+                            : user?.fullName}
 
                     </strong>
 

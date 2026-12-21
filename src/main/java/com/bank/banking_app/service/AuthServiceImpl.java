@@ -1,9 +1,10 @@
-
 package com.bank.banking_app.service;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Map;
+import com.bank.banking_app.validation.PasswordPolicy;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -83,17 +84,21 @@ public class AuthServiceImpl implements AuthService {
                 if (customerRepository.existsByEmailIgnoreCase(email)) {
 
                         throw new BusinessException(
-                                        "Customer email already exists",
-                                        HttpStatus.CONFLICT);
+                                        "Email already registered",
+                                        HttpStatus.CONFLICT, "DUPLICATE_EMAIL",
+                                        Map.of("email", "Email already registered"));
                 }
 
-                // Step 3: Validate password length
-                if (request.password()
-                                .getBytes(StandardCharsets.UTF_8).length > 72) {
-
+                if (customerRepository.existsByPhone(request.phone())) {
                         throw new BusinessException(
-                                        "Password must not exceed 72 UTF-8 bytes",
-                                        HttpStatus.BAD_REQUEST);
+                                "Phone number already registered", HttpStatus.CONFLICT,
+                                "DUPLICATE_PHONE", Map.of("phone", "Phone number already registered"));
+                }
+
+                String passwordError = PasswordPolicy.violation(request.password());
+                if (passwordError != null) {
+                        throw new BusinessException(passwordError, HttpStatus.BAD_REQUEST,
+                                "INVALID_PASSWORD", Map.of("password", passwordError));
                 }
 
                 // Step 4: Create customer
@@ -124,7 +129,7 @@ public class AuthServiceImpl implements AuthService {
 
                 account.setAccountType("SAVINGS");
 
-                account.setBalance(new BigDecimal("500.00"));
+                account.setBalance(INITIAL_BALANCE);
 
                 account.setStatus("ACTIVE");
 
@@ -179,9 +184,15 @@ public class AuthServiceImpl implements AuthService {
         @Transactional(readOnly = true)
         public LoginResponse login(LoginRequest request) {
 
-                String email = request.email()
-                                .trim()
-                                .toLowerCase(Locale.ROOT);
+                String identifier = request.email().strip();
+                // Resolve an active 12-digit account to its owner's canonical email.
+                // A missing account is passed as an unknown username to the usual provider.
+                String email = identifier.matches("[0-9]{12}")
+                        ? accountRepository.findByAccountNumber(identifier)
+                                .filter(account -> "ACTIVE".equals(account.getStatus()))
+                                .map(account -> account.getCustomer().getEmail())
+                                .orElse(identifier)
+                        : identifier.toLowerCase(Locale.ROOT);
 
                 if (request.password()
                                 .getBytes(StandardCharsets.UTF_8).length > 72) {
@@ -189,7 +200,7 @@ public class AuthServiceImpl implements AuthService {
                         recordFailedLogin(email);
 
                         throw new BusinessException(
-                                        "Invalid email or password",
+                                        "Invalid credentials",
                                         HttpStatus.UNAUTHORIZED);
                 }
 
@@ -205,7 +216,7 @@ public class AuthServiceImpl implements AuthService {
                         recordFailedLogin(email);
 
                         throw new BusinessException(
-                                        "Invalid email or password",
+                                        "Invalid credentials",
                                         HttpStatus.UNAUTHORIZED);
                 }
 
@@ -216,7 +227,7 @@ public class AuthServiceImpl implements AuthService {
                                         auditService.logLoginFailure(null);
 
                                         return new BusinessException(
-                                                        "Invalid email or password",
+                                                        "Invalid credentials",
                                                         HttpStatus.UNAUTHORIZED);
                                 });
 
@@ -226,7 +237,7 @@ public class AuthServiceImpl implements AuthService {
                                         customer.getCustomerId());
 
                         throw new BusinessException(
-                                        "Invalid email or password",
+                                        "Invalid credentials",
                                         HttpStatus.UNAUTHORIZED);
                 }
 

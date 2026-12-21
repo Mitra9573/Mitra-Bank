@@ -27,410 +27,391 @@ import com.bank.banking_app.security.CurrentUserService;
 @Service
 public class CustomerProfileService {
 
-    // ==========================================
-    // 1. IMAGE VALIDATION CONSTANTS
-    // ==========================================
+        // ==========================================
+        // 1. IMAGE VALIDATION CONSTANTS
+        // ==========================================
 
-    private static final long MAX_BYTES = 2L * 1024 * 1024;
+        private static final long MAX_BYTES = 2L * 1024 * 1024;
 
-    private static final int MAX_DIMENSION = 2048;
+        private static final int MAX_DIMENSION = 2048;
 
-    // ==========================================
-    // 2. DEPENDENCIES
-    // ==========================================
+        // ==========================================
+        // 2. DEPENDENCIES
+        // ==========================================
 
-    private final CustomerProfileRepository repository;
+        private final CustomerProfileRepository repository;
 
-    private final CurrentUserService currentUserService;
+        private final CurrentUserService currentUserService;
 
-    // ==========================================
-    // 3. CONSTRUCTOR INJECTION
-    // ==========================================
+        // ==========================================
+        // 3. CONSTRUCTOR INJECTION
+        // ==========================================
 
-    public CustomerProfileService(
-            CustomerProfileRepository repository,
-            CurrentUserService currentUserService) {
+        public CustomerProfileService(
+                        CustomerProfileRepository repository,
+                        CurrentUserService currentUserService) {
 
-        this.repository = repository;
+                this.repository = repository;
 
-        this.currentUserService = currentUserService;
-    }
-
-    // ==========================================
-    // 4. GET AUTHENTICATED CUSTOMER
-    // ==========================================
-
-    private Customer currentCustomer() {
-
-        Customer customer =
-                currentUserService.getCurrentCustomer();
-
-        if (!"CUSTOMER".equals(customer.getRole())) {
-
-            throw new BusinessException(
-                    "Customer access required",
-                    HttpStatus.FORBIDDEN
-            );
+                this.currentUserService = currentUserService;
         }
 
-        return customer;
-    }
+        // ==========================================
+        // 4. GET AUTHENTICATED CUSTOMER
+        // ==========================================
 
-    // ==========================================
-    // 5. GET CUSTOMER PROFILE
-    // ==========================================
+        private Customer currentCustomer() {
 
-    public CustomerProfileResponse getProfile() {
+                Customer customer = currentUserService.getCurrentCustomer();
 
-        Customer customer = currentCustomer();
+                if (!"CUSTOMER".equals(customer.getRole())) {
 
-        return new CustomerProfileResponse(
+                        throw new BusinessException(
+                                        "Customer access required",
+                                        HttpStatus.FORBIDDEN);
+                }
 
-                customer.getCustomerId(),
-
-                customer.getFullName(),
-
-                customer.getEmail(),
-
-                customer.getPhone(),
-
-                customer.getAddress(),
-
-                customer.getRole(),
-
-                customer.getStatus(),
-
-                repository.hasImage(
-                        customer.getCustomerId()
-                )
-
-        );
-    }
-
-    // ==========================================
-    // 6. UPLOAD OR UPDATE PROFILE IMAGE
-    // ==========================================
-
-    public void uploadImage(MultipartFile file) {
-
-        Long customerId =
-                currentCustomer().getCustomerId();
-
-        // Validate empty file
-
-        if (file == null || file.isEmpty()) {
-
-            throw new BusinessException(
-
-                    "Please select a profile photo",
-
-                    HttpStatus.BAD_REQUEST
-
-            );
+                return customer;
         }
 
-        // Validate file size
+        // ==========================================
+        // 5. GET CUSTOMER PROFILE
+        // ==========================================
 
-        if (file.getSize() > MAX_BYTES) {
+        public CustomerProfileResponse getProfile() {
 
-            throw tooLarge();
-        }
+                Customer customer = currentCustomer();
 
-        try {
+                return new CustomerProfileResponse(
 
-            // Convert uploaded file into byte array
+                                customer.getCustomerId(),
 
-            byte[] bytes = file.getBytes();
+                                customer.getFullName(),
 
-            if (bytes.length > MAX_BYTES) {
+                                customer.getEmail(),
 
-                throw tooLarge();
-            }
+                                customer.getPhone(),
 
-            // Validate and process actual image content
+                                customer.getAddress(),
 
-            ProfileImage safeImage =
-                    validateAndRewrite(bytes);
+                                customer.getRole(),
 
-            // Save or update photo in PostgreSQL
+                                customer.getStatus(),
 
-            repository.saveImage(
-                    customerId,
-                    safeImage
-            );
-
-        } catch (IOException ex) {
-
-            throw invalidImage();
-        }
-    }
-
-    // ==========================================
-    // 7. RETRIEVE PROFILE IMAGE
-    // ==========================================
-
-    public ProfileImage getImage() {
-
-        Long customerId =
-                currentCustomer().getCustomerId();
-
-        return repository.findImage(customerId)
-
-                .orElseThrow(() ->
-
-                        new BusinessException(
-
-                                "No profile photo uploaded",
-
-                                HttpStatus.NOT_FOUND
-
-                        )
+                                repository.hasImage(
+                                                customer.getCustomerId())
 
                 );
-    }
+        }
 
-    // ==========================================
-    // 8. DELETE PROFILE IMAGE
-    // ==========================================
+        // ==========================================
+        // 6. UPLOAD OR UPDATE PROFILE IMAGE
+        // ==========================================
 
-    public void deleteImage() {
+        public void uploadImage(MultipartFile file) {
 
-        Long customerId =
-                currentCustomer().getCustomerId();
+                Long customerId = currentCustomer().getCustomerId();
 
-        // Deleting a missing photo also succeeds
+                // Validate empty file
 
-        repository.deleteImage(customerId);
-    }
+                if (file == null || file.isEmpty()) {
 
-    // ==========================================
-    // 9. VALIDATE AND PROCESS IMAGE
-    // ==========================================
+                        throw new BusinessException(
 
-    private ProfileImage validateAndRewrite(byte[] bytes)
-            throws IOException {
+                                        "Please select a profile photo",
 
-        try (MemoryCacheImageInputStream input =
-                     new MemoryCacheImageInputStream(
-                             new ByteArrayInputStream(bytes)
-                     )) {
-
-            // Identify actual image format
-
-            Iterator<ImageReader> readers =
-                    ImageIO.getImageReaders(input);
-
-            if (!readers.hasNext()) {
-
-                throw invalidImage();
-            }
-
-            ImageReader reader = readers.next();
-
-            try {
-
-                // Read image while ignoring original metadata
-
-                reader.setInput(input, true, true);
-
-                String format = reader.getFormatName()
-                        .toLowerCase(Locale.ROOT);
-
-                boolean jpeg =
-                        "jpeg".equals(format)
-                        || "jpg".equals(format);
-
-                boolean png =
-                        "png".equals(format);
-
-                // Allow only JPG and PNG
-
-                if (!jpeg && !png) {
-
-                    throw new BusinessException(
-
-                            "Only JPG and PNG photos are supported",
-
-                            HttpStatus.UNSUPPORTED_MEDIA_TYPE
-
-                    );
-                }
-
-                // ==========================================
-                // 10. VALIDATE IMAGE DIMENSIONS
-                // ==========================================
-
-                int width = reader.getWidth(0);
-
-                int height = reader.getHeight(0);
-
-                if (width < 1
-                        || height < 1
-                        || width > MAX_DIMENSION
-                        || height > MAX_DIMENSION) {
-
-                    throw new BusinessException(
-
-                            "Photo dimensions must not exceed 2048 x 2048 pixels",
-
-                            HttpStatus.BAD_REQUEST
-
-                    );
-                }
-
-                // Decode image
-
-                BufferedImage decoded = reader.read(0);
-
-                if (decoded == null) {
-
-                    throw invalidImage();
-                }
-
-                // ==========================================
-                // 11. CREATE SANITIZED IMAGE
-                // ==========================================
-
-                BufferedImage safe = new BufferedImage(
-
-                        width,
-
-                        height,
-
-                        jpeg
-                                ? BufferedImage.TYPE_INT_RGB
-                                : BufferedImage.TYPE_INT_ARGB
-
-                );
-
-                Graphics2D graphics =
-                        safe.createGraphics();
-
-                try {
-
-                    graphics.drawImage(
-                            decoded,
-                            0,
-                            0,
-                            null
-                    );
-
-                } finally {
-
-                    graphics.dispose();
-
-                    decoded.flush();
-                }
-
-                // ==========================================
-                // 12. CONVERT PROCESSED IMAGE TO BYTES
-                // ==========================================
-
-                ByteArrayOutputStream output =
-                        new ByteArrayOutputStream();
-
-                try {
-
-                    try (MemoryCacheImageOutputStream imageOutput =
-                                 new MemoryCacheImageOutputStream(
-                                         output
-                                 )) {
-
-                        boolean written = ImageIO.write(
-
-                                safe,
-
-                                jpeg ? "jpeg" : "png",
-
-                                imageOutput
+                                        HttpStatus.BAD_REQUEST
 
                         );
-
-                        if (!written) {
-
-                            throw invalidImage();
-                        }
-
-                        imageOutput.flush();
-                    }
-
-                    byte[] cleanBytes =
-                            output.toByteArray();
-
-                    // Validate processed image size
-
-                    if (cleanBytes.length > MAX_BYTES) {
-
-                        throw tooLarge();
-                    }
-
-                    // ==========================================
-                    // 13. GENERATE IMAGE INFORMATION
-                    // ==========================================
-
-                    String fileName = jpeg
-
-                            ? "profile.jpg"
-
-                            : "profile.png";
-
-                    String contentType = jpeg
-
-                            ? "image/jpeg"
-
-                            : "image/png";
-
-                    // Correct three-parameter constructor
-
-                    return new ProfileImage(
-
-                            fileName,
-
-                            contentType,
-
-                            cleanBytes
-
-                    );
-
-                } finally {
-
-                    safe.flush();
                 }
 
-            } finally {
+                // Validate file size
 
-                reader.dispose();
-            }
+                if (file.getSize() > MAX_BYTES) {
+
+                        throw tooLarge();
+                }
+
+                try {
+
+                        // Convert uploaded file into byte array
+
+                        byte[] bytes = file.getBytes();
+
+                        if (bytes.length > MAX_BYTES) {
+
+                                throw tooLarge();
+                        }
+
+                        // Validate and process actual image content
+
+                        ProfileImage safeImage = validateAndRewrite(bytes);
+
+                        // Save or update photo in PostgreSQL
+
+                        repository.saveImage(
+                                        customerId,
+                                        safeImage);
+
+                } catch (IOException ex) {
+
+                        throw invalidImage();
+                }
         }
-    }
 
-    // ==========================================
-    // 14. INVALID IMAGE EXCEPTION
-    // ==========================================
+        // ==========================================
+        // 7. RETRIEVE PROFILE IMAGE
+        // ==========================================
 
-    private BusinessException invalidImage() {
+        public ProfileImage getImage() {
 
-        return new BusinessException(
+                Long customerId = currentCustomer().getCustomerId();
 
-                "Invalid or damaged image. Select a valid JPG or PNG photo.",
+                return repository.findImage(customerId)
 
-                HttpStatus.BAD_REQUEST
+                                .orElseThrow(() ->
 
-        );
-    }
+                                new BusinessException(
 
-    // ==========================================
-    // 15. FILE SIZE EXCEPTION
-    // ==========================================
+                                                "No profile photo uploaded",
 
-    private BusinessException tooLarge() {
+                                                HttpStatus.NOT_FOUND
 
-        return new BusinessException(
+                                )
 
-                "Photo must be 2 MB or smaller, including processed image",
+                                );
+        }
 
-                HttpStatus.valueOf(413)
+        // ==========================================
+        // 8. DELETE PROFILE IMAGE
+        // ==========================================
 
-        );
-    }
+        public void deleteImage() {
+
+                Long customerId = currentCustomer().getCustomerId();
+
+                // Deleting a missing photo also succeeds
+
+                repository.deleteImage(customerId);
+        }
+
+        // ==========================================
+        // 9. VALIDATE AND PROCESS IMAGE
+        // ==========================================
+
+        private ProfileImage validateAndRewrite(byte[] bytes)
+                        throws IOException {
+
+                try (MemoryCacheImageInputStream input = new MemoryCacheImageInputStream(
+                                new ByteArrayInputStream(bytes))) {
+
+                        // Identify actual image format
+
+                        Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+
+                        if (!readers.hasNext()) {
+
+                                throw invalidImage();
+                        }
+
+                        ImageReader reader = readers.next();
+
+                        try {
+
+                                // Read image while ignoring original metadata
+
+                                reader.setInput(input, true, true);
+
+                                String format = reader.getFormatName()
+                                                .toLowerCase(Locale.ROOT);
+
+                                boolean jpeg = "jpeg".equals(format)
+                                                || "jpg".equals(format);
+
+                                boolean png = "png".equals(format);
+
+                                // Allow only JPG and PNG
+
+                                if (!jpeg && !png) {
+
+                                        throw new BusinessException(
+
+                                                        "Only JPG and PNG photos are supported",
+
+                                                        HttpStatus.UNSUPPORTED_MEDIA_TYPE
+
+                                        );
+                                }
+
+                                // ==========================================
+                                // 10. VALIDATE IMAGE DIMENSIONS
+                                // ==========================================
+
+                                int width = reader.getWidth(0);
+
+                                int height = reader.getHeight(0);
+
+                                if (width < 1
+                                                || height < 1
+                                                || width > MAX_DIMENSION
+                                                || height > MAX_DIMENSION) {
+
+                                        throw new BusinessException(
+
+                                                        "Photo dimensions must not exceed 2048 x 2048 pixels",
+
+                                                        HttpStatus.BAD_REQUEST
+
+                                        );
+                                }
+
+                                // Decode image
+
+                                BufferedImage decoded = reader.read(0);
+
+                                if (decoded == null) {
+
+                                        throw invalidImage();
+                                }
+
+                                // ==========================================
+                                // 11. CREATE SANITIZED IMAGE
+                                // ==========================================
+
+                                BufferedImage safe = new BufferedImage(
+
+                                                width,
+
+                                                height,
+
+                                                jpeg
+                                                                ? BufferedImage.TYPE_INT_RGB
+                                                                : BufferedImage.TYPE_INT_ARGB
+
+                                );
+
+                                Graphics2D graphics = safe.createGraphics();
+
+                                try {
+
+                                        graphics.drawImage(
+                                                        decoded,
+                                                        0,
+                                                        0,
+                                                        null);
+
+                                } finally {
+
+                                        graphics.dispose();
+
+                                        decoded.flush();
+                                }
+
+                                // ==========================================
+                                // 12. CONVERT PROCESSED IMAGE TO BYTES
+                                // ==========================================
+
+                                ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+                                try {
+
+                                        try (MemoryCacheImageOutputStream imageOutput = new MemoryCacheImageOutputStream(
+                                                        output)) {
+
+                                                boolean written = ImageIO.write(
+
+                                                                safe,
+
+                                                                jpeg ? "jpeg" : "png",
+
+                                                                imageOutput
+
+                                                );
+
+                                                if (!written) {
+
+                                                        throw invalidImage();
+                                                }
+
+                                                imageOutput.flush();
+                                        }
+
+                                        byte[] cleanBytes = output.toByteArray();
+
+                                        // Validate processed image size
+
+                                        if (cleanBytes.length > MAX_BYTES) {
+
+                                                throw tooLarge();
+                                        }
+
+                                        // ==========================================
+                                        // 13. GENERATE IMAGE INFORMATION
+                                        // ==========================================
+
+                                        String fileName = jpeg
+
+                                                        ? "profile.jpg"
+
+                                                        : "profile.png";
+
+                                        String contentType = jpeg
+
+                                                        ? "image/jpeg"
+
+                                                        : "image/png";
+
+                                        // Correct three-parameter constructor
+
+                                        return new ProfileImage(
+
+                                                        fileName,
+
+                                                        contentType,
+
+                                                        cleanBytes
+
+                                        );
+
+                                } finally {
+
+                                        safe.flush();
+                                }
+
+                        } finally {
+
+                                reader.dispose();
+                        }
+                }
+        }
+
+        // ==========================================
+        // 14. INVALID IMAGE EXCEPTION
+        // ==========================================
+
+        private BusinessException invalidImage() {
+
+                return new BusinessException(
+
+                                "Invalid or damaged image. Select a valid JPG or PNG photo.",
+
+                                HttpStatus.BAD_REQUEST
+
+                );
+        }
+
+        // ==========================================
+        // 15. FILE SIZE EXCEPTION
+        // ==========================================
+
+        private BusinessException tooLarge() {
+
+                return new BusinessException(
+
+                                "Photo must be 2 MB or smaller, including processed image",
+
+                                HttpStatus.valueOf(413)
+
+                );
+        }
 }

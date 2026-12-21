@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import ProfileAvatar from '../../components/ProfileAvatar';
 
@@ -86,7 +86,7 @@ export default function Profile() {
 
         photoError,
 
-        refreshPhoto
+        refreshPhoto, chosenPhoto, choosePhoto
 
     } = useProfilePhoto();
 
@@ -103,6 +103,7 @@ export default function Profile() {
     // Image management
 
     const [file, setFile] = useState(null);
+    const fileInput = useRef(null);
 
     const [preview, setPreview] = useState(null);
 
@@ -199,6 +200,19 @@ export default function Profile() {
         };
 
     }, [file]);
+
+    useEffect(() => {
+        if (!chosenPhoto) return;
+        setError('');
+        setSuccess('');
+        if (!ALLOWED_TYPES.includes(chosenPhoto.type) || chosenPhoto.size === 0 || chosenPhoto.size > MAX_IMAGE_SIZE) {
+            setFile(null);
+            setError('Select a JPG or PNG image, 2 MB or smaller.');
+        } else {
+            setFile(chosenPhoto);
+        }
+        choosePhoto(null);
+    }, [chosenPhoto, choosePhoto]);
 
     // ==========================================
     // CLEAR SELECTED IMAGE
@@ -429,7 +443,9 @@ export default function Profile() {
 
                         <h4>Profile Photo</h4>
 
-                        <div className="profile-photo-preview">
+                        <button type="button" className="profile-photo-preview btn btn-link w-100"
+                            aria-label="Choose or change profile photo"
+                            onClick={() => fileInput.current?.click()} disabled={saving}>
 
                             {preview ? (
 
@@ -451,7 +467,7 @@ export default function Profile() {
 
                             )}
 
-                        </div>
+                        </button>
 
                         <h5 className="text-center">
 
@@ -532,6 +548,7 @@ export default function Profile() {
                             <input
 
                                 key={inputKey}
+                                ref={fileInput}
 
                                 id="profileInput"
 

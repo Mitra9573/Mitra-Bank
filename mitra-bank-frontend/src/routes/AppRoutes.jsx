@@ -17,6 +17,8 @@ import CustomerLayout from '../layouts/CustomerLayout';
 
 import Login from '../pages/auth/Login';
 import Register from '../pages/auth/Register';
+import ForgotPassword from '../pages/auth/ForgotPassword';
+import ResetPassword from '../pages/auth/ResetPassword';
 
 // ==========================================
 // CUSTOMER ACCOUNT PAGES
@@ -48,7 +50,7 @@ import Transactions from '../pages/customer/Transactions';
 import TransactionDetails from '../pages/customer/TransactionDetails';
 
 // ==========================================
-// CUSTOMER PROFILE PAGE - NEW
+// CUSTOMER PROFILE PAGE
 // ==========================================
 
 import Profile from '../pages/customer/Profile';
@@ -80,6 +82,7 @@ export default function AppRoutes() {
 
             {/* ======================================
                 2. PUBLIC AUTHENTICATION ROUTES
+                (no login required)
             ====================================== */}
 
             <Route element={<AuthLayout />}>
@@ -92,6 +95,16 @@ export default function AppRoutes() {
                 <Route
                     path="/register"
                     element={<Register />}
+                />
+
+                <Route
+                    path="/forgot-password"
+                    element={<ForgotPassword />}
+                />
+
+                <Route
+                    path="/reset-password"
+                    element={<ResetPassword />}
                 />
 
             </Route>
@@ -191,7 +204,7 @@ export default function AppRoutes() {
                     />
 
                     {/* ==================================
-                        CUSTOMER PROFILE - NEW
+                        CUSTOMER PROFILE
                     ================================== */}
 
                     <Route
@@ -248,16 +261,12 @@ export default function AppRoutes() {
                         <i className="bi bi-shield-lock text-danger fs-1" />
 
                         <h2 className="mt-3">
-
                             403 - Access Denied
-
                         </h2>
 
                         <p>
-
                             You do not have permission
                             to access this page.
-
                         </p>
 
                     </div>
@@ -278,9 +287,7 @@ export default function AppRoutes() {
                         <i className="bi bi-exclamation-triangle text-warning fs-1" />
 
                         <h2 className="mt-3">
-
                             404 - Page Not Found
-
                         </h2>
 
                         <p>

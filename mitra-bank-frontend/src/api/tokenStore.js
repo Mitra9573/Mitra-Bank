@@ -1,4 +1,3 @@
-
 let accessToken = null;
 
 export const setToken = (token) => {

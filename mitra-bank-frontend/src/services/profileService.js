@@ -57,19 +57,7 @@ export async function uploadProfileImage(file) {
 
     formData.append('file', file);
 
-    await api.put(
-
-        '/profile/image',
-
-        formData,
-
-        {
-            headers: {
-                'Content-Type': 'multipart/form-data'
-            }
-        }
-
-    );
+    await api.put('/profile/image', formData);
 }
 
 // ==========================================

@@ -5,6 +5,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 
 import { AuthProvider } from './context/AuthContext';
+import { ProfilePhotoProvider } from './context/ProfilePhotoContext';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
 
@@ -30,7 +31,9 @@ ReactDOM.createRoot(
 
             <AuthProvider>
 
-                <App />
+                <ProfilePhotoProvider>
+                    <App />
+                </ProfilePhotoProvider>
 
             </AuthProvider>
 

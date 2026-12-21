@@ -19,6 +19,7 @@ import com.bank.banking_app.entity.Beneficiary;
 import com.bank.banking_app.entity.Customer;
 import com.bank.banking_app.entity.LedgerEntry;
 import com.bank.banking_app.exception.BusinessException;
+import com.bank.banking_app.exception.InsufficientBalanceException;
 import com.bank.banking_app.exception.ResourceNotFoundException;
 import com.bank.banking_app.repository.AccountRepository;
 import com.bank.banking_app.repository.BeneficiaryRepository;
@@ -95,7 +96,7 @@ public class PaymentServiceImpl implements PaymentService {
                                 || amount.compareTo(BigDecimal.ZERO) <= 0
                                 || amount.scale() > 2
                                 || amount.compareTo(
-                                                new BigDecimal("99999999999999999.99")) > 0) {
+                                                new BigDecimal("9999999999999.99")) > 0) {
 
                         throw new BusinessException(
                                         "Invalid transfer amount",
@@ -112,14 +113,14 @@ public class PaymentServiceImpl implements PaymentService {
                                         "Invalid transfer request", HttpStatus.BAD_REQUEST);
                 }
 
-                // Reason is OPTIONAL: trim it, store null when blank,
-                // and reject only when it is too long.
+                // Reason is required by the request DTO; enforce it for internal callers too.
                 String reason = request.reason() == null
                                 ? null
                                 : request.reason().trim();
 
-                if (reason != null && reason.isEmpty()) {
-                        reason = null;
+                if (reason == null || reason.isEmpty()) {
+                        throw new BusinessException("Transaction reason is required",
+                                        HttpStatus.BAD_REQUEST);
                 }
 
                 if (reason != null && reason.length() > MAX_REASON_LENGTH) {
@@ -214,15 +215,13 @@ public class PaymentServiceImpl implements PaymentService {
 
                 if (sender.getBalance().compareTo(amount) < 0) {
 
-                        throw new BusinessException(
-                                        "Insufficient account balance",
-                                        HttpStatus.CONFLICT);
+                        throw new InsufficientBalanceException(sender.getBalance(), amount);
                 }
 
                 BigDecimal receiverBalance = receiver.getBalance().add(amount);
 
                 if (receiverBalance.compareTo(
-                                new BigDecimal("99999999999999999.99")) > 0) {
+                                new BigDecimal("9999999999999.99")) > 0) {
 
                         throw new BusinessException(
                                         "Receiver balance limit exceeded",

@@ -30,7 +30,7 @@ public class Customer {
     @Column(length = 255)
     private String password;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20)
     private String phone;
 
     private String address;

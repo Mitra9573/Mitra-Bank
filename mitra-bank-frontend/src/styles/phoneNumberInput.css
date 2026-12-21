@@ -1,0 +1,57 @@
+
+.mobile-number-group {
+    width: 100%;
+    margin-bottom: 18px;
+}
+
+.mobile-number-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.mobile-input-wrapper {
+    display: flex;
+    align-items: center;
+    border: 1px solid #365574;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #102b43;
+}
+
+.mobile-country-code {
+    background: #173b59;
+    color: white;
+    padding: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    border-right: 1px solid #365574;
+}
+
+.mobile-input-wrapper input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: white;
+    padding: 14px;
+}
+
+.mobile-input-wrapper:focus-within {
+    border-color: #38bdf8;
+}
+
+.mobile-valid {
+    color: #22c55e;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+.mobile-invalid {
+    color: #ef4444;
+    font-size: 12px;
+    margin-top: 5px;
+}

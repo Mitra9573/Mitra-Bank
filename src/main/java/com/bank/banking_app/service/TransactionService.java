@@ -7,22 +7,20 @@ import com.bank.banking_app.dto.TransactionResponse;
 
 public interface TransactionService {
 
-    TransactionPageResponse getTransactions(
+        TransactionPageResponse getTransactions(
 
-            String direction,
+                        String direction,
 
-            String status,
+                        String status,
 
-            LocalDate fromDate,
+                        LocalDate fromDate,
 
-            LocalDate toDate,
+                        LocalDate toDate,
 
-            int page,
+                        int page,
 
-            int size
-    );
+                        int size);
 
-    TransactionResponse getTransactionById(
-            Long transactionId
-    );
+        TransactionResponse getTransactionById(
+                        Long transactionId);
 }

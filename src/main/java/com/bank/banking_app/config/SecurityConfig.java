@@ -345,6 +345,9 @@ public class SecurityConfig {
                         // CUSTOMER ONLY
                         // ==============================
 
+                        .requestMatchers(HttpMethod.GET, "/api/transfers/options")
+                        .hasRole("CUSTOMER")
+
                         .requestMatchers(
 
                                 HttpMethod.POST,
@@ -475,6 +478,13 @@ public class SecurityConfig {
                         // ==============================
                         // DENY ALL OTHER REQUESTS
                         // ==============================
+                        .requestMatchers(
+                                "/api/health",
+                                "/api/auth/register",
+                                "/api/auth/login",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password"
+                                ).permitAll()
 
                         .anyRequest().denyAll()
 
