@@ -5,6 +5,8 @@ import java.security.*;
 import java.util.*;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -17,19 +19,73 @@ import com.bank.banking_app.validation.PasswordPolicy;
 
 @Service
 public class PasswordResetStore {
+
+    private static final Logger log = LoggerFactory.getLogger(PasswordResetStore.class);
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final int MIN_KEY_BYTES = 32;
+
     private final JdbcTemplate jdbc;
     private final PasswordEncoder passwordEncoder;
     private final SecretKeySpec otpKey;
 
-    public PasswordResetStore(JdbcTemplate jdbc, PasswordEncoder passwordEncoder,
-            @Value("${app.password-reset.otp-secret}") String encodedKey) {
+    public PasswordResetStore(
+            JdbcTemplate jdbc,
+            PasswordEncoder passwordEncoder,
+            // Empty default, so a missing value reaches our own clear check below.
+            @Value("${app.password-reset.otp-secret:}") String encodedKey,
+            // Development only. Never enable this in production.
+            @Value("${app.password-reset.allow-ephemeral-secret:false}") boolean allowEphemeral) {
+
         this.jdbc = jdbc;
         this.passwordEncoder = passwordEncoder;
-        byte[] key = Base64.getDecoder().decode(encodedKey);
-        if (key.length < 32)
-            throw new IllegalArgumentException("OTP secret needs at least 32 bytes");
-        this.otpKey = new SecretKeySpec(key, "HmacSHA256");
+        this.otpKey = buildOtpKey(encodedKey, allowEphemeral);
+    }
+
+    // ==========================================
+    // OTP SECRET SETUP
+    // ==========================================
+
+    private static SecretKeySpec buildOtpKey(String encodedKey, boolean allowEphemeral) {
+
+        if (encodedKey == null || encodedKey.isBlank()) {
+
+            if (allowEphemeral) {
+                byte[] random = new byte[MIN_KEY_BYTES];
+                RANDOM.nextBytes(random);
+
+                log.warn("PASSWORD RESET: no OTP secret configured. Using a temporary "
+                        + "in-memory key (development only). OTPs become invalid when the "
+                        + "application restarts. Set PASSWORD_RESET_OTP_SECRET for real use.");
+
+                return new SecretKeySpec(random, "HmacSHA256");
+            }
+
+            throw new IllegalStateException(
+                    "Missing configuration 'app.password-reset.otp-secret'. "
+                            + "Set the environment variable PASSWORD_RESET_OTP_SECRET to a "
+                            + "Base64 value of at least 32 random bytes. "
+                            + "For local development only, you may set "
+                            + "PASSWORD_RESET_ALLOW_EPHEMERAL=true instead.");
+        }
+
+        byte[] key;
+
+        try {
+            key = Base64.getDecoder().decode(encodedKey.strip());
+        } catch (IllegalArgumentException ex) {
+            // The secret itself is never logged.
+            throw new IllegalStateException(
+                    "'app.password-reset.otp-secret' is not valid Base64. "
+                            + "Generate a new value with the command in the setup notes.");
+        }
+
+        if (key.length < MIN_KEY_BYTES) {
+            throw new IllegalStateException(
+                    "'app.password-reset.otp-secret' must decode to at least "
+                            + MIN_KEY_BYTES + " bytes, but it has " + key.length + ".");
+        }
+
+        return new SecretKeySpec(key, "HmacSHA256");
     }
 
     public record OtpDelivery(String email, String otp) {
@@ -45,8 +101,18 @@ public class PasswordResetStore {
     private record OtpRow(String codeHash, String nonce, int attempts) {
     }
 
-    // All OTP and reset changes lock the customer first, in a consistent order.
+    // ==========================================
+    // CUSTOMER LOCK
+    // All OTP and reset changes lock the customer first,
+    // in a consistent order.
+    // ==========================================
+
     private List<CustomerRow> lockByEmail(String submittedEmail) {
+
+        if (submittedEmail == null || submittedEmail.isBlank()) {
+            return List.of();
+        }
+
         return jdbc.query("""
                 SELECT customer_id, email FROM customers
                 WHERE lower(email) = ? AND status = 'ACTIVE' AND role = 'CUSTOMER'
@@ -56,14 +122,24 @@ public class PasswordResetStore {
                 submittedEmail.strip().toLowerCase(Locale.ROOT));
     }
 
+    // ==========================================
+    // ISSUE OTP
+    // ==========================================
+
     @Transactional
     public Optional<OtpDelivery> issueOtp(String submittedEmail) {
+
         var rows = lockByEmail(submittedEmail);
-        if (rows.size() != 1)
+
+        if (rows.size() != 1) {
             return Optional.empty();
-        var customer = rows.getFirst();
+        }
+
+        var customer = rows.get(0);
+
         String otp = String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
         String nonce = UUID.randomUUID().toString();
+
         int changed = jdbc.update("""
                 INSERT INTO password_reset_otps
                     (customer_id, code_hash, nonce, requested_at, expires_at, remaining_attempts)
@@ -76,24 +152,45 @@ public class PasswordResetStore {
                 WHERE password_reset_otps.requested_at
                     <= statement_timestamp() - INTERVAL '60 seconds'
                 """, customer.id(), codeHash(customer.id(), nonce, otp), nonce);
-        return changed == 1 ? Optional.of(new OtpDelivery(customer.email(), otp)) : Optional.empty();
+
+        return changed == 1
+                ? Optional.of(new OtpDelivery(customer.email(), otp))
+                : Optional.empty();
     }
+
+    // ==========================================
+    // VERIFY OTP
+    // ==========================================
 
     @Transactional
     public Optional<String> verifyOtp(String email, String otp) {
-        var customers = lockByEmail(email);
-        if (customers.size() != 1)
+
+        // Reject malformed input before touching the database.
+        if (otp == null || !otp.matches("\\d{6}")) {
             return Optional.empty();
-        long id = customers.getFirst().id();
+        }
+
+        var customers = lockByEmail(email);
+
+        if (customers.size() != 1) {
+            return Optional.empty();
+        }
+
+        long id = customers.get(0).id();
+
         var codes = jdbc.query("""
                 SELECT code_hash, nonce, remaining_attempts FROM password_reset_otps
                 WHERE customer_id = ? AND expires_at > statement_timestamp()
                   AND remaining_attempts > 0
                 """, (rs, n) -> new OtpRow(rs.getString("code_hash"),
                 rs.getString("nonce"), rs.getInt("remaining_attempts")), id);
-        if (codes.size() != 1)
+
+        if (codes.size() != 1) {
             return Optional.empty();
-        var code = codes.getFirst();
+        }
+
+        var code = codes.get(0);
+
         boolean matches = MessageDigest.isEqual(
                 code.codeHash().getBytes(StandardCharsets.US_ASCII),
                 codeHash(id, code.nonce(), otp).getBytes(StandardCharsets.US_ASCII));
@@ -114,8 +211,10 @@ public class PasswordResetStore {
                 WHERE customer_id = ? AND remaining_attempts > 0
                   AND expires_at > statement_timestamp()
                 """, id);
-        if (consumed != 1)
+
+        if (consumed != 1) {
             return Optional.empty();
+        }
 
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
@@ -131,57 +230,92 @@ public class PasswordResetStore {
                     token_hash = EXCLUDED.token_hash, requested_at = EXCLUDED.requested_at,
                     expires_at = EXCLUDED.expires_at
                 """, id, digest(token));
+
         return Optional.of(token);
     }
 
+    // ==========================================
+    // REDEEM TOKEN AND SET NEW PASSWORD
+    // ==========================================
+
     @Transactional
     public String redeem(ResetPasswordRequest request) {
+
+        if (request.token() == null || request.token().isBlank()) {
+            throw invalidToken();
+        }
+
         String password = request.newPassword();
+
+        if (password == null || password.isEmpty()) {
+            throw new BusinessException("Password is required", HttpStatus.BAD_REQUEST,
+                    "INVALID_PASSWORD", Map.of("newPassword", "Password is required"));
+        }
+
         if (!Objects.equals(password, request.confirmPassword())) {
             throw new BusinessException("Passwords do not match", HttpStatus.BAD_REQUEST,
                     "PASSWORD_MISMATCH", Map.of("confirmPassword", "Passwords do not match"));
         }
+
         String violation = PasswordPolicy.violation(password);
+
         if (violation != null) {
             throw new BusinessException(violation, HttpStatus.BAD_REQUEST,
                     "INVALID_PASSWORD", Map.of("newPassword", violation));
         }
 
         String hash = digest(request.token());
+
         List<Long> ids = jdbc.queryForList("""
                 SELECT customer_id FROM password_reset_requests
                 WHERE token_hash = ? AND expires_at > statement_timestamp()
                 """, Long.class, hash);
-        if (ids.size() != 1)
+
+        if (ids.size() != 1) {
             throw invalidToken();
-        long id = ids.getFirst();
+        }
+
+        long id = ids.get(0);
+
         List<String> emails = jdbc.queryForList("""
                 SELECT email FROM customers
                 WHERE customer_id = ? AND role = 'CUSTOMER' AND status = 'ACTIVE'
                 FOR UPDATE
                 """, String.class, id);
-        if (emails.size() != 1)
+
+        if (emails.size() != 1) {
             throw invalidToken();
+        }
+
         int consumed = jdbc.update("""
                 DELETE FROM password_reset_requests
                 WHERE customer_id = ? AND token_hash = ?
                   AND expires_at > statement_timestamp()
                 """, id, hash);
-        if (consumed != 1)
+
+        if (consumed != 1) {
             throw invalidToken();
+        }
 
         int changed = jdbc.update("""
                 UPDATE customers SET password = ?, auth_version = auth_version + 1,
                     row_version = row_version + 1
                 WHERE customer_id = ?
                 """, passwordEncoder.encode(password), id);
-        if (changed != 1)
+
+        if (changed != 1) {
             throw invalidToken();
+        }
 
         // Any code issued in parallel before redemption cannot grant another reset.
         jdbc.update("UPDATE password_reset_otps SET remaining_attempts = 0 WHERE customer_id = ?", id);
-        return emails.getFirst();
+
+        return emails.get(0);
     }
+
+    // ==========================================
+    // HASH HELPERS
+    // ==========================================
 
     private String codeHash(long id, String nonce, String otp) {
         try {
