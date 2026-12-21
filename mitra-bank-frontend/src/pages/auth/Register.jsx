@@ -30,8 +30,8 @@ export default function Register() {
     }
     function change(event) {
         const { name, value } = event.target;
-        const next = name === 'countryCode' ? value.replace(/\D/g, '').slice(0,3)
-            : name === 'phone' ? value.replace(/\D/g, '').slice(0,14) : value;
+        const next = name === 'countryCode' ? value.replace(/\D/g, '').slice(0, 3)
+            : name === 'phone' ? value.replace(/\D/g, '').slice(0, 14) : value;
         setForm(previous => ({ ...previous, [name]: next }));
         setServerErrors(previous => ({
             ...previous, [name]: '',
@@ -47,7 +47,7 @@ export default function Register() {
     async function handleSubmit(event) {
         event.preventDefault();
         if (submitting.current) return;
-        setTouched(Object.fromEntries(Object.keys(form).map(key => [key,true])));
+        setTouched(Object.fromEntries(Object.keys(form).map(key => [key, true])));
         setServerErrors({});
         setError('');
         if (Object.keys(validation).length) return;
@@ -117,9 +117,23 @@ export default function Register() {
                         <i className={showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'} aria-hidden="true" />
                     </button>
                 </div>
+
+                {/* Password field error */}
+
                 {feedback('password')}
-                <PasswordChecklist password={form.password} />
-                {passwordValid(form.password) && <small className="text-success">All password requirements met.</small>}
+
+                {/* Show checklist only when password is invalid */}
+
+                {form.password.length > 0 &&
+                    !passwordValid(form.password) && (
+
+                        <PasswordChecklist
+                            password={form.password}
+                            showErrors={true}
+                        />
+
+                    )
+                }
             </div>
 
             <div className="mb-3">
