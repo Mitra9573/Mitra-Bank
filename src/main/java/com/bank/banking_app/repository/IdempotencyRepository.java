@@ -25,25 +25,24 @@ public class IdempotencyRepository {
             String requestHash) {
 
         String sql = """
-            INSERT INTO idempotency_keys
-            (
-                customer_id,
-                idempotency_key,
-                request_hash,
-                status
-            )
-            VALUES (?, ?, ?, 'PROCESSING')
-            ON CONFLICT
-                (customer_id, idempotency_key)
-            DO NOTHING
-            """;
+                INSERT INTO idempotency_keys
+                (
+                    customer_id,
+                    idempotency_key,
+                    request_hash,
+                    status
+                )
+                VALUES (?, ?, ?, 'PROCESSING')
+                ON CONFLICT
+                    (customer_id, idempotency_key)
+                DO NOTHING
+                """;
 
         return jdbcTemplate.update(
                 sql,
                 customerId,
                 key,
-                requestHash
-        );
+                requestHash);
     }
 
     // Find an existing request
@@ -52,26 +51,23 @@ public class IdempotencyRepository {
             String key) {
 
         String sql = """
-            SELECT
-                request_hash,
-                status,
-                response::text AS response
-            FROM idempotency_keys
-            WHERE customer_id = ?
-            AND idempotency_key = ?
-            """;
+                SELECT
+                    request_hash,
+                    status,
+                    response::text AS response
+                FROM idempotency_keys
+                WHERE customer_id = ?
+                AND idempotency_key = ?
+                """;
 
         return jdbcTemplate.query(
                 sql,
-                (rs, rowNum) ->
-                    new IdempotencyRecord(
+                (rs, rowNum) -> new IdempotencyRecord(
                         rs.getString("request_hash"),
                         rs.getString("status"),
-                        rs.getString("response")
-                    ),
+                        rs.getString("response")),
                 customerId,
-                key
-        ).stream().findFirst();
+                key).stream().findFirst();
     }
 
     // Complete the idempotency record
@@ -82,21 +78,20 @@ public class IdempotencyRepository {
             String response) {
 
         String sql = """
-            UPDATE idempotency_keys
-            SET status = 'COMPLETED',
-                transaction_id = ?,
-                response = CAST(? AS JSONB)
-            WHERE customer_id = ?
-            AND idempotency_key = ?
-            AND status = 'PROCESSING'
-            """;
+                UPDATE idempotency_keys
+                SET status = 'COMPLETED',
+                    transaction_id = ?,
+                    response = CAST(? AS JSONB)
+                WHERE customer_id = ?
+                AND idempotency_key = ?
+                AND status = 'PROCESSING'
+                """;
 
         return jdbcTemplate.update(
                 sql,
                 transactionId,
                 response,
                 customerId,
-                key
-        );
+                key);
     }
 }

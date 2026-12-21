@@ -35,6 +35,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.bank.banking_app.security.CustomUserDetailsService;
+import com.bank.banking_app.security.JwtVersionValidator;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 
 @Configuration
@@ -144,7 +146,7 @@ public class SecurityConfig {
 
     @Bean
     public JwtDecoder jwtDecoder(
-            SecretKey secretKey) {
+            SecretKey secretKey, JwtVersionValidator versionValidator) {
 
         NimbusJwtDecoder decoder = NimbusJwtDecoder
 
@@ -156,8 +158,9 @@ public class SecurityConfig {
 
         decoder.setJwtValidator(
 
-                JwtValidators.createDefaultWithIssuer(
-                        issuer)
+                new DelegatingOAuth2TokenValidator<>(
+                        JwtValidators.createDefaultWithIssuer(issuer),
+                        versionValidator)
 
         );
 
@@ -483,6 +486,7 @@ public class SecurityConfig {
                                 "/api/auth/register",
                                 "/api/auth/login",
                                 "/api/auth/forgot-password",
+                                "/api/auth/verify-otp",
                                 "/api/auth/reset-password"
                                 ).permitAll()
 

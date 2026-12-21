@@ -181,16 +181,14 @@ public class AuthServiceImpl implements AuthService {
         // ==========================================
 
         @Override
-        @Transactional(readOnly = true)
+        @Transactional
         public LoginResponse login(LoginRequest request) {
 
                 String identifier = request.email().strip();
                 // Resolve an active 12-digit account to its owner's canonical email.
                 // A missing account is passed as an unknown username to the usual provider.
                 String email = identifier.matches("[0-9]{12}")
-                        ? accountRepository.findByAccountNumber(identifier)
-                                .filter(account -> "ACTIVE".equals(account.getStatus()))
-                                .map(account -> account.getCustomer().getEmail())
+                        ? accountRepository.findActiveCustomerEmail(identifier)
                                 .orElse(identifier)
                         : identifier.toLowerCase(Locale.ROOT);
 
@@ -203,6 +201,10 @@ public class AuthServiceImpl implements AuthService {
                                         "Invalid credentials",
                                         HttpStatus.UNAUTHORIZED);
                 }
+
+                // Lock the customer before validating the password. The version used
+                // in the issued JWT must describe the password that was authenticated.
+                var lockedCustomer = customerRepository.findForLogin(email);
 
                 try {
 
@@ -220,9 +222,7 @@ public class AuthServiceImpl implements AuthService {
                                         HttpStatus.UNAUTHORIZED);
                 }
 
-                Customer customer = customerRepository
-                                .findByEmailIgnoreCase(email)
-                                .orElseThrow(() -> {
+                Customer customer = lockedCustomer.orElseThrow(() -> {
 
                                         auditService.logLoginFailure(null);
 

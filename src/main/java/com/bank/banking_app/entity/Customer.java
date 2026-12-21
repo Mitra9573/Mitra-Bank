@@ -1,20 +1,11 @@
-
 package com.bank.banking_app.entity;
 
 import java.time.LocalDateTime;
-
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "customers")
 public class Customer {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "customer_id")
@@ -26,7 +17,6 @@ public class Customer {
     @Column(nullable = false, unique = true)
     private String email;
 
-    // Stores BCrypt password hash
     @Column(length = 255)
     private String password;
 
@@ -38,94 +28,106 @@ public class Customer {
     @Column(nullable = false)
     private String status = "ACTIVE";
 
-    // Customer authorization role
     @Column(nullable = false, length = 20)
     private String role = "CUSTOMER";
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
+    // Incremented in the same database transaction that replaces the password.
+    @Column(name = "auth_version", nullable = false)
+    private Long authVersion = 0L;
+
+    // Prevent stale JPA customer updates from overwriting a concurrent reset.
+    @Version
+    @Column(name = "row_version", nullable = false)
+    private Long rowVersion;
+
     @PrePersist
     public void onCreate() {
-
-        if (createdAt == null) {
+        if (createdAt == null)
             createdAt = LocalDateTime.now();
-        }
-
-        if (status == null) {
+        if (status == null)
             status = "ACTIVE";
-        }
-
-        if (role == null) {
+        if (role == null)
             role = "CUSTOMER";
-        }
+        if (authVersion == null)
+            authVersion = 0L;
     }
 
     public Long getCustomerId() {
         return customerId;
     }
 
-    public void setCustomerId(Long customerId) {
-        this.customerId = customerId;
+    public void setCustomerId(Long id) {
+        customerId = id;
     }
 
     public String getFullName() {
         return fullName;
     }
 
-    public void setFullName(String fullName) {
-        this.fullName = fullName;
+    public void setFullName(String name) {
+        fullName = name;
     }
 
     public String getEmail() {
         return email;
     }
 
-    public void setEmail(String email) {
-        this.email = email;
+    public void setEmail(String value) {
+        email = value;
     }
 
     public String getPassword() {
         return password;
     }
 
-    public void setPassword(String password) {
-        this.password = password;
+    public void setPassword(String value) {
+        password = value;
     }
 
     public String getPhone() {
         return phone;
     }
 
-    public void setPhone(String phone) {
-        this.phone = phone;
+    public void setPhone(String value) {
+        phone = value;
     }
 
     public String getAddress() {
         return address;
     }
 
-    public void setAddress(String address) {
-        this.address = address;
+    public void setAddress(String value) {
+        address = value;
     }
 
     public String getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
-        this.status = status;
+    public void setStatus(String value) {
+        status = value;
     }
 
     public String getRole() {
         return role;
     }
 
-    public void setRole(String role) {
-        this.role = role;
+    public void setRole(String value) {
+        role = value;
     }
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public Long getAuthVersion() {
+        return authVersion;
+    }
+
+    public Long getRowVersion() {
+        return rowVersion;
     }
 }

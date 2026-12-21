@@ -7,6 +7,5 @@ import com.bank.banking_app.dto.RegisterResponse;
 
 public interface AuthService {
     RegisterResponse register(RegisterRequest request);
-
     LoginResponse login(LoginRequest request);
 }

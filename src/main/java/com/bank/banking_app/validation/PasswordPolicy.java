@@ -4,7 +4,8 @@ import java.nio.charset.StandardCharsets;
 
 public final class PasswordPolicy {
 
-    private PasswordPolicy() {}
+    private PasswordPolicy() {
+    }
 
     public static String violation(String password) {
         if (password == null || password.isBlank()) {
@@ -28,8 +29,7 @@ public final class PasswordPolicy {
         if (!password.chars().anyMatch(c -> c >= '0' && c <= '9')) {
             return "Password must contain a number";
         }
-        if (!password.chars().anyMatch(c ->
-                c >= 33 && c <= 126 && !Character.isLetterOrDigit(c))) {
+        if (!password.chars().anyMatch(c -> c >= 33 && c <= 126 && !Character.isLetterOrDigit(c))) {
             return "Password must contain a special character";
         }
         return null;
