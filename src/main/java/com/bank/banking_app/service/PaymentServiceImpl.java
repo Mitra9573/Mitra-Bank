@@ -21,6 +21,7 @@ import com.bank.banking_app.entity.LedgerEntry;
 import com.bank.banking_app.exception.BusinessException;
 import com.bank.banking_app.exception.InsufficientBalanceException;
 import com.bank.banking_app.exception.ResourceNotFoundException;
+import com.bank.banking_app.notification.TransactionNotificationOutbox;
 import com.bank.banking_app.repository.AccountRepository;
 import com.bank.banking_app.repository.BeneficiaryRepository;
 import com.bank.banking_app.repository.LedgerEntryRepository;
@@ -41,6 +42,7 @@ public class PaymentServiceImpl implements PaymentService {
         private final LedgerEntryRepository ledgerEntryRepository;
         private final CurrentUserService currentUserService;
         private final AuditService auditService;
+        private final TransactionNotificationOutbox notificationOutbox;
 
         // Constructor injection
         public PaymentServiceImpl(
@@ -49,7 +51,8 @@ public class PaymentServiceImpl implements PaymentService {
                         TransactionRepository transactionRepository,
                         LedgerEntryRepository ledgerEntryRepository,
                         CurrentUserService currentUserService,
-                        AuditService auditService) {
+                        AuditService auditService,
+                        TransactionNotificationOutbox notificationOutbox) {
 
                 this.accountRepository = accountRepository;
                 this.beneficiaryRepository = beneficiaryRepository;
@@ -57,6 +60,7 @@ public class PaymentServiceImpl implements PaymentService {
                 this.ledgerEntryRepository = ledgerEntryRepository;
                 this.currentUserService = currentUserService;
                 this.auditService = auditService;
+                this.notificationOutbox = notificationOutbox;
         }
 
         // ==========================================
@@ -279,7 +283,11 @@ public class PaymentServiceImpl implements PaymentService {
                                 oldSenderBalance,
                                 sender.getBalance());
 
-                // 17. Return transfer response
+                // 17. Store notification event in the SAME database transaction.
+                // No Kafka or HTTP calls on the payment request thread.
+                notificationOutbox.enqueue(savedTransaction.getTransactionId());
+
+                // 18. Return transfer response
 
                 TransferResponse response = new TransferResponse(
                                 savedTransaction.getTransactionId(),
