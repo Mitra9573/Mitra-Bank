@@ -25,7 +25,7 @@ const isPublicRequest = (url) => {
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
-    timeout: 15000,
+    timeout: 90000,
     headers: {
         'Content-Type': 'application/json'
     }
