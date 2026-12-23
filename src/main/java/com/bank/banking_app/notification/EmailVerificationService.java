@@ -20,9 +20,15 @@ import java.util.Base64;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 @ConditionalOnProperty(name = "app.email-verification.enabled", havingValue = "true")
 public class EmailVerificationService {
+    private static final Logger log =
+            LoggerFactory.getLogger(EmailVerificationService.class);
+
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
     private final CurrentUserService currentUser;
@@ -145,6 +151,12 @@ public class EmailVerificationService {
             "Your code to verify your email for Mitra Bank Demo transaction alerts is "
                 + pending.otp() + ". It expires in 10 minutes. Do not share it. "
                 + "If you did not request this, ignore this message.");
+        log.info(
+            "Email verification result: status={}, code={}, providerId={}",
+            result.status(),
+            result.code(),
+            result.providerId()
+        );
         if (!"ACCEPTED".equals(result.status())) {
             // Do not automatically resend after an ambiguous provider outcome.
             throw new BusinessException("Delivery could not be confirmed. If a code arrives, enter it; otherwise retry after the cooldown.",
