@@ -12,7 +12,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@ConditionalOnProperty(name = "app.notifications.enabled", havingValue = "true")
+@ConditionalOnProperty(name = "app.notifications.transport",
+    havingValue = "kafka",
+    matchIfMissing = true)
 public class TransactionProducer {
     public static final String TOPIC = "transaction-success-topic";
     private static final Logger log = LoggerFactory.getLogger(TransactionProducer.class);
