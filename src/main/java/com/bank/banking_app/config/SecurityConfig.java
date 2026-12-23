@@ -490,6 +490,17 @@ public class SecurityConfig {
                                 "/api/auth/reset-password"
                                 ).permitAll()
 
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/profile/email-verification"
+                        ).hasRole("CUSTOMER")
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/profile/email-verification/request",
+                                "/api/profile/email-verification/confirm"
+                        ).hasRole("CUSTOMER")
+
                         .anyRequest().denyAll()
 
                 )

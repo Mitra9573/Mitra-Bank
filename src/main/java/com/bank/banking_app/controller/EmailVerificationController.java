@@ -13,16 +13,12 @@ import org.springframework.web.bind.annotation.*;
 @ConditionalOnProperty(name = "app.email-verification.enabled", havingValue = "true")
 public class EmailVerificationController {
     private final EmailVerificationService service;
-
     public EmailVerificationController(EmailVerificationService service) {
         this.service = service;
     }
 
     public record ConfirmRequest(@NotBlank @Pattern(regexp = "[0-9]{6}") String otp) {
-        @Override
-        public String toString() {
-            return "ConfirmRequest[redacted]";
-        }
+        @Override public String toString() { return "ConfirmRequest[redacted]"; }
     }
 
     @GetMapping

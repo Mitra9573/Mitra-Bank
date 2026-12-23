@@ -17,6 +17,7 @@ import {
 } from '../../services/profileService';
 
 import '../../styles/profile.css';
+import EmailVerification from '../../components/EmailVerification';
 
 // ==========================================
 // IMAGE VALIDATION CONSTANTS
@@ -436,6 +437,11 @@ export default function Profile() {
             {!loading && !loadError && profile && (
 
                 <div className="profile-grid">
+
+                    <EmailVerification
+                        key={profile.customerId || profile.email}
+                        email={profile.email}
+                    />
 
                     {/* PROFILE PHOTO CARD */}
 
