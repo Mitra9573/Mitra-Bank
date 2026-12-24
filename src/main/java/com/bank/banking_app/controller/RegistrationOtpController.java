@@ -16,17 +16,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth/register/otp")
 public class RegistrationOtpController {
 
-    private final RegistrationOtpService registrationOtpService;
+        private final RegistrationOtpService registrationOtpService;
 
-    public RegistrationOtpController(RegistrationOtpService registrationOtpService) {
-        this.registrationOtpService = registrationOtpService;
-    }
+        public RegistrationOtpController(RegistrationOtpService registrationOtpService) {
+                this.registrationOtpService = registrationOtpService;
+        }
 
-    @PostMapping("/request")
-    @ResponseStatus(HttpStatus.ACCEPTED)
-    public RegistrationOtpResponse request(
-            @Valid @RequestBody RegistrationOtpRequest request,
-            HttpServletRequest servletRequest) {
-        return registrationOtpService.request(request, servletRequest.getRemoteAddr());
-    }
+        @PostMapping("/request")
+        @ResponseStatus(HttpStatus.ACCEPTED)
+        public RegistrationOtpResponse request(
+                        @Valid @RequestBody RegistrationOtpRequest request,
+                        HttpServletRequest servletRequest) {
+                return registrationOtpService.request(request, servletRequest.getRemoteAddr());
+        }
 }

@@ -11,11 +11,18 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record RegistrationOtpRequest(
-        @NotBlank @Email @Size(max = 150) String email) {
+
+        @NotBlank(message = "Email is required")
+        @Email(message = "Invalid email address")
+        @Size(max = 150, message = "Email must not exceed 150 characters")
+        String email
+
+) {
 
     public RegistrationOtpRequest {
         if (email != null) {
-            email = email.trim().toLowerCase(Locale.ROOT);
+            email = email.trim()
+                    .toLowerCase(Locale.ROOT);
         }
     }
 
@@ -26,9 +33,22 @@ public record RegistrationOtpRequest(
 
     // The existing RegisterRequest validation continues to apply.
     public record Completion(
-            @NotNull UUID challengeId,
-            @NotBlank @Pattern(regexp = "[0-9]{6}") String otp,
-            @NotNull @Valid RegisterRequest registration) {
+
+            @NotNull(message = "Challenge ID is required")
+            UUID challengeId,
+
+            @NotBlank(message = "OTP is required")
+            @Pattern(
+                    regexp = "[0-9]{6}",
+                    message = "Enter a valid 6-digit OTP"
+            )
+            String otp,
+
+            @NotNull(message = "Registration details are required")
+            @Valid
+            RegisterRequest registration
+
+    ) {
 
         @Override
         public String toString() {
