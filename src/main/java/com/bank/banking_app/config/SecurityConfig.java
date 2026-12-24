@@ -497,6 +497,10 @@ public class SecurityConfig {
                                                                 "/api/profile/email-verification/request",
                                                                 "/api/profile/email-verification/confirm")
                                                 .hasRole("CUSTOMER")
+                                                .requestMatchers(
+                                                        HttpMethod.POST,
+                                                        "/api/auth/register/otp/request"
+                                                        ).permitAll()
 
                                                 // ==============================
                                                 // DENY ALL OTHER REQUESTS
