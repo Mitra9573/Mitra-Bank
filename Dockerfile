@@ -35,7 +35,7 @@ COPY src ./src
 
 # Build Spring Boot JAR
 
-RUN ./mvnw -B clean package -DskipTests
+RUN mvn -B clean package -DskipTests
 
 # ==========================================
 # MITRA BANK - RUNTIME STAGE
