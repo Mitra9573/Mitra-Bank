@@ -7,6 +7,7 @@ import { getToken, clearToken } from './tokenStore';
 const PUBLIC_ENDPOINTS = [
     '/auth/login',
     '/auth/register',
+    '/auth/register/otp/request',
     '/auth/forgot-password',
     '/auth/reset-password',
     '/health'
