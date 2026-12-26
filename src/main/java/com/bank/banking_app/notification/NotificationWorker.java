@@ -1,6 +1,7 @@
 package com.bank.banking_app.notification;
 
 import java.math.BigDecimal;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -14,16 +15,19 @@ public class NotificationWorker {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
     private final NotificationGateway gateway;
+    private final String loginUrl;
 
     public NotificationWorker(JdbcTemplate jdbc, PlatformTransactionManager manager,
-            NotificationGateway gateway) {
+            NotificationGateway gateway,
+            @Value("${FRONTEND_URL:http://localhost:5173}") String frontendUrl) {
         this.jdbc = jdbc;
         this.tx = new TransactionTemplate(manager);
         this.gateway = gateway;
+        this.loginUrl = TransactionNotificationContent.loginUrl(frontendUrl);
     }
 
     private record Job(long id, String channel, String direction, String captureMode, String destination,
-            BigDecimal amount, String reference, int attempts) {
+            BigDecimal amount, String reference, BigDecimal balanceAfter, int attempts) {
     }
 
     @Scheduled(fixedDelay = 1000, initialDelay = 4000)
@@ -54,6 +58,11 @@ public class NotificationWorker {
             return jdbc.queryForObject("""
                     SELECT d.delivery_id, d.channel, d.direction, d.attempts,
                         t.amount, t.reference_number, o.capture_mode,
+                        CASE d.direction
+                            WHEN 'DEBIT' THEN o.debit_balance_after
+                            WHEN 'CREDIT' THEN o.credit_balance_after
+                            ELSE NULL
+                        END AS balance_after,
                         CASE WHEN c.status='ACTIVE' THEN v.destination ELSE NULL END AS destination
                     FROM public.notification_deliveries d
                     JOIN public.notification_outbox o ON o.event_id=d.event_id
@@ -66,14 +75,20 @@ public class NotificationWorker {
                     """, (rs, n) -> new Job(rs.getLong("delivery_id"), rs.getString("channel"),
                     rs.getString("direction"), rs.getString("capture_mode"), rs.getString("destination"),
                     rs.getBigDecimal("amount"), rs.getString("reference_number"),
-                    rs.getInt("attempts")), id);
+                    rs.getBigDecimal("balance_after"), rs.getInt("attempts")), id);
         });
         if (job == null)
             return;
         NotificationGateway.Result result;
         if (job.destination() == null || job.destination().isBlank()) {
             result = new NotificationGateway.Result("SKIPPED", "CONTACT_NOT_VERIFIED", null);
+        } else if ("EMAIL".equals(job.channel())) {
+            var content = TransactionNotificationContent.build(
+                    job.direction(), job.amount(), job.reference(), job.balanceAfter(), loginUrl);
+            result = gateway.send(job.captureMode(), job.channel(), job.destination(),
+                    content.subject(), content.text(), content.html());
         } else {
+            // Keep the existing SMS content; detailed balances are only for verified email.
             String text = "Mitra Bank: INR " + job.amount().toPlainString()
                     + ("DEBIT".equals(job.direction()) ? " debited. Ref: " : " credited. Ref: ")
                     + job.reference() + ". Log in to view.";

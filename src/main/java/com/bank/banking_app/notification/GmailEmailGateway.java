@@ -18,6 +18,8 @@ import jakarta.mail.Message;
 import jakarta.mail.Session;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
+import jakarta.mail.internet.MimeBodyPart;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.ObjectMapper;
@@ -29,8 +31,7 @@ import tools.jackson.databind.ObjectMapper;
 public final class GmailEmailGateway {
     private static final Logger log = LoggerFactory.getLogger(GmailEmailGateway.class);
     private static final URI TOKEN_URI = URI.create("https://oauth2.googleapis.com/token");
-    private static final URI SEND_URI =
-            URI.create("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
+    private static final URI SEND_URI = URI.create("https://gmail.googleapis.com/gmail/v1/users/me/messages/send");
 
     private final HttpClient http;
     private final ObjectMapper json;
@@ -71,11 +72,16 @@ public final class GmailEmailGateway {
     }
 
     public NotificationGateway.Result send(String destination, String subject, String message) {
+        return send(destination, subject, message, null);
+    }
+
+    public NotificationGateway.Result send(String destination, String subject, String message,
+            String html) {
         String stage = "BUILD_MESSAGE";
         String accessToken = null;
         Integer responseStatus = null;
         try {
-            String raw = encodeMessage(destination, subject, message);
+            String raw = encodeMessage(destination, subject, message, html);
             String body = json.writeValueAsString(Map.of("raw", raw));
 
             stage = "REFRESH_TOKEN";
@@ -91,8 +97,7 @@ public final class GmailEmailGateway {
                     .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                     .build();
 
-            HttpResponse<String> response =
-                    http.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
             responseStatus = response.statusCode();
             int status = responseStatus;
             stage = "PROCESS_RESPONSE";
@@ -128,7 +133,8 @@ public final class GmailEmailGateway {
             Thread.currentThread().interrupt();
             log.warn("Gmail request interrupted: stage={}", stage);
             return result("SEND_HTTP".equals(stage) || "PROCESS_RESPONSE".equals(stage)
-                    ? "UNKNOWN" : "FAILED", "INTERRUPTED", null);
+                    ? "UNKNOWN"
+                    : "FAILED", "INTERRUPTED", null);
         } catch (Exception ex) {
             // Never log ex.getMessage(), the request/response body, addresses or OTPs.
             log.error("Gmail gateway failed: stage={}, httpStatus={}, exception={}",
@@ -159,8 +165,7 @@ public final class GmailEmailGateway {
                 .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                 .build();
 
-        HttpResponse<String> response =
-                http.send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
         int status = response.statusCode();
         if (status < 200 || status >= 300) {
             // Token request has not sent an email; a future retry is safe for 429/5xx.
@@ -189,7 +194,7 @@ public final class GmailEmailGateway {
         }
     }
 
-    private String encodeMessage(String destination, String subject, String text) throws Exception {
+    private String encodeMessage(String destination, String subject, String text, String html) throws Exception {
         if (subject == null || subject.indexOf('\r') >= 0 || subject.indexOf('\n') >= 0
                 || text == null) {
             throw new IllegalArgumentException("Invalid email content");
@@ -200,7 +205,18 @@ public final class GmailEmailGateway {
         mail.setFrom(sender);
         mail.setRecipient(Message.RecipientType.TO, mailbox(destination));
         mail.setSubject(subject, StandardCharsets.UTF_8.name());
-        mail.setText(text, StandardCharsets.UTF_8.name());
+        if (html == null) {
+            mail.setText(text, StandardCharsets.UTF_8.name());
+        } else {
+            MimeBodyPart plainPart = new MimeBodyPart();
+            plainPart.setText(text, StandardCharsets.UTF_8.name());
+            MimeBodyPart htmlPart = new MimeBodyPart();
+            htmlPart.setContent(html, "text/html; charset=UTF-8");
+            MimeMultipart alternative = new MimeMultipart("alternative");
+            alternative.addBodyPart(plainPart);
+            alternative.addBodyPart(htmlPart);
+            mail.setContent(alternative);
+        }
         mail.setSentDate(new Date());
         mail.saveChanges();
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -254,6 +270,7 @@ public final class GmailEmailGateway {
     private static final class TokenFailure extends Exception {
         final String code;
         final boolean retryable;
+
         TokenFailure(String code, boolean retryable) {
             super(code);
             this.code = code;
