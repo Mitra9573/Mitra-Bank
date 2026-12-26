@@ -285,7 +285,10 @@ public class PaymentServiceImpl implements PaymentService {
 
                 // 17. Store notification event in the SAME database transaction.
                 // No Kafka or HTTP calls on the payment request thread.
-                notificationOutbox.enqueue(savedTransaction.getTransactionId());
+                notificationOutbox.enqueue(
+        savedTransaction.getTransactionId(),
+        sender.getBalance(),
+        receiver.getBalance());
 
                 // 18. Return transfer response
 
