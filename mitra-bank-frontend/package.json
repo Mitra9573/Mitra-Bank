@@ -17,6 +17,7 @@
     "bootstrap-icons": "^1.13.2",
     "canvas-confetti": "^1.9.4",
     "decimal.js": "^10.6.0",
+    "firebase": "^13.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.93.0",

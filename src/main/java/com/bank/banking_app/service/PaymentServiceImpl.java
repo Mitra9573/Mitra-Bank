@@ -22,6 +22,7 @@ import com.bank.banking_app.exception.BusinessException;
 import com.bank.banking_app.exception.InsufficientBalanceException;
 import com.bank.banking_app.exception.ResourceNotFoundException;
 import com.bank.banking_app.notification.TransactionNotificationOutbox;
+import com.bank.banking_app.notification.PushAlertService;
 import com.bank.banking_app.repository.AccountRepository;
 import com.bank.banking_app.repository.BeneficiaryRepository;
 import com.bank.banking_app.repository.LedgerEntryRepository;
@@ -43,6 +44,7 @@ public class PaymentServiceImpl implements PaymentService {
         private final CurrentUserService currentUserService;
         private final AuditService auditService;
         private final TransactionNotificationOutbox notificationOutbox;
+        private final PushAlertService pushAlerts;
 
         // Constructor injection
         public PaymentServiceImpl(
@@ -52,7 +54,7 @@ public class PaymentServiceImpl implements PaymentService {
                         LedgerEntryRepository ledgerEntryRepository,
                         CurrentUserService currentUserService,
                         AuditService auditService,
-                        TransactionNotificationOutbox notificationOutbox) {
+                        TransactionNotificationOutbox notificationOutbox, PushAlertService pushAlerts) {
 
                 this.accountRepository = accountRepository;
                 this.beneficiaryRepository = beneficiaryRepository;
@@ -61,6 +63,7 @@ public class PaymentServiceImpl implements PaymentService {
                 this.currentUserService = currentUserService;
                 this.auditService = auditService;
                 this.notificationOutbox = notificationOutbox;
+                this.pushAlerts = pushAlerts;
         }
 
         // ==========================================
@@ -219,6 +222,7 @@ public class PaymentServiceImpl implements PaymentService {
 
                 if (sender.getBalance().compareTo(amount) < 0) {
 
+                        pushAlerts.afterDeclinedTransfer(customerId);
                         throw new InsufficientBalanceException(sender.getBalance(), amount);
                 }
 
@@ -227,6 +231,7 @@ public class PaymentServiceImpl implements PaymentService {
                 if (receiverBalance.compareTo(
                                 new BigDecimal("9999999999999.99")) > 0) {
 
+                        pushAlerts.afterDeclinedTransfer(customerId);
                         throw new BusinessException(
                                         "Receiver balance limit exceeded",
                                         HttpStatus.CONFLICT);
@@ -286,9 +291,9 @@ public class PaymentServiceImpl implements PaymentService {
                 // 17. Store notification event in the SAME database transaction.
                 // No Kafka or HTTP calls on the payment request thread.
                 notificationOutbox.enqueue(
-        savedTransaction.getTransactionId(),
-        sender.getBalance(),
-        receiver.getBalance());
+                                savedTransaction.getTransactionId(),
+                                sender.getBalance(),
+                                receiver.getBalance());
 
                 // 18. Return transfer response
 

@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.bank.banking_app.dto.ResetPasswordRequest;
+import com.bank.banking_app.notification.PushAlertService;
 import com.bank.banking_app.exception.BusinessException;
 import com.bank.banking_app.validation.PasswordPolicy;
 
@@ -27,10 +28,12 @@ public class PasswordResetStore {
     private final JdbcTemplate jdbc;
     private final PasswordEncoder passwordEncoder;
     private final SecretKeySpec otpKey;
+    private final PushAlertService pushAlerts;
 
     public PasswordResetStore(
             JdbcTemplate jdbc,
             PasswordEncoder passwordEncoder,
+            PushAlertService pushAlerts,
             // Empty default, so a missing value reaches our own clear check below.
             @Value("${app.password-reset.otp-secret:}") String encodedKey,
             // Development only. Never enable this in production.
@@ -38,6 +41,7 @@ public class PasswordResetStore {
 
         this.jdbc = jdbc;
         this.passwordEncoder = passwordEncoder;
+        this.pushAlerts = pushAlerts;
         this.otpKey = buildOtpKey(encodedKey, allowEphemeral);
     }
 
@@ -310,6 +314,7 @@ public class PasswordResetStore {
         // Any code issued in parallel before redemption cannot grant another reset.
         jdbc.update("UPDATE password_reset_otps SET remaining_attempts = 0 WHERE customer_id = ?", id);
 
+        pushAlerts.afterPasswordChanged(id);
         return emails.get(0);
     }
 
