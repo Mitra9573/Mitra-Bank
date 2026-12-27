@@ -509,6 +509,12 @@ public class SecurityConfig {
                                                 // ==============================
                                                 // DENY ALL OTHER REQUESTS
                                                 // ==============================
+                                                .requestMatchers(HttpMethod.POST,
+                                                                "/api/push/register",
+                                                                "/api/push/unregister",
+                                                                "/api/push/unregister-all")
+                                                .hasRole("CUSTOMER")
+
                                                 .anyRequest().denyAll()
 
                                 )
