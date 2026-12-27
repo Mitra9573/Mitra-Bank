@@ -9,10 +9,10 @@ export const login = async (request) => {
     return response.data;
 };
 
-export const requestRegistrationOtp = async (email) => {
+export const requestRegistrationOtp = async (email, phone) => {
     const response = await api.post(
         '/auth/register/otp/request',
-        { email }
+        { email, ...(phone ? { phone } : {}) }
     );
 
     return response.data;
@@ -26,3 +26,4 @@ export const register = async (request) => {
 
     return response.data;
 };
+

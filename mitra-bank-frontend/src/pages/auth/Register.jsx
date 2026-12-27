@@ -41,6 +41,7 @@ export default function Register() {
 
     // OTP state variables
     const [otp, setOtp] = useState('');
+    const [phoneOtp, setPhoneOtp] = useState('');
     const [otpInfo, setOtpInfo] = useState(null);
     const [sendingOtp, setSendingOtp] = useState(false);
     const [otpMessage, setOtpMessage] = useState('');
@@ -118,8 +119,11 @@ export default function Register() {
 
         const { name, value } = event.target;
 
-        // Reset OTP when email address changes
-        if (name === 'email') {
+        // A dual challenge belongs to the exact email and international phone.
+        const contactChanged = name === 'email' ||
+            ((name === 'phone' || name === 'countryCode') && otpInfo?.phoneOtpRequired);
+        if (contactChanged) {
+            setPhoneOtp('');
 
             setOtp('');
             setOtpInfo(null);
@@ -141,8 +145,8 @@ export default function Register() {
             ...previous,
             [name]: '',
 
-            ...(name === 'email'
-                ? { otp: '', challengeId: '' }
+            ...(contactChanged
+                ? { otp: '', phoneOtp: '', challengeId: '' }
                 : {}),
 
             ...(name === 'countryCode' || name === 'phone'
@@ -188,7 +192,9 @@ export default function Register() {
 
         setTouched(previous => ({
             ...previous,
-            email: true
+            email: true,
+            countryCode: true,
+            phone: true
         }));
 
         // Validate email before sending OTP
@@ -198,14 +204,22 @@ export default function Register() {
             return;
         }
 
+        // Collect valid mobile first, even when the server feature is disabled.
+        // The server response decides whether mobile OTP is required.
+        if (validation.phone || validation.countryCode) {
+            setError('Enter your complete mobile number with country code.');
+            return;
+        }
         const email = form.email.trim().toLowerCase();
+        const phone = registrationPayload(form).phone;
 
         requestingOtp.current = true;
         setSendingOtp(true);
 
         try {
 
-            const response = await requestRegistrationOtp(email);
+            const requestedAt = Date.now();
+            const response = await requestRegistrationOtp(email, phone);
 
             if (!response.challengeId) {
 
@@ -220,21 +234,25 @@ export default function Register() {
             setOtpInfo({
                 challengeId: response.challengeId,
                 email: email,
+                phone,
+                phoneOtpRequired: response.phoneOtpRequired === true,
 
                 expiresAt:
-                    now + response.expiresInSeconds * 1000,
+                    requestedAt + response.expiresInSeconds * 1000,
 
                 resendAt:
                     now + response.resendAfterSeconds * 1000
             });
 
-            // Clear previously entered OTP
+            // Clear both previously entered OTPs
             setOtp('');
+            setPhoneOtp('');
 
             setServerErrors(previous => ({
                 ...previous,
                 email: '',
                 otp: '',
+                phoneOtp: '',
                 challengeId: ''
             }));
 
@@ -246,6 +264,8 @@ export default function Register() {
 
         } catch (err) {
 
+            const fields = getFieldErrors(err);
+            setServerErrors(fields);
             setError(getErrorMessage(err));
 
         } finally {
@@ -314,6 +334,17 @@ export default function Register() {
             return;
         }
 
+        if (otpInfo.phoneOtpRequired) {
+            if (registrationPayload(form).phone !== otpInfo.phone) {
+                setError('Please request new verification codes for your current mobile number.');
+                return;
+            }
+            if (!/^\d{6}$/.test(phoneOtp)) {
+                setError('Please enter the valid 6-digit mobile OTP.');
+                return;
+            }
+        }
+
         submitting.current = true;
         setLoading(true);
 
@@ -325,6 +356,7 @@ export default function Register() {
                 challengeId: otpInfo.challengeId,
 
                 otp: otp,
+                ...(otpInfo.phoneOtpRequired ? { phoneOtp } : {}),
 
                 registration: {
                     ...registrationPayload(form),
@@ -337,6 +369,7 @@ export default function Register() {
 
             // Clear OTP state after successful registration
             setOtp('');
+            setPhoneOtp('');
             setOtpInfo(null);
             setOtpMessage('');
 
@@ -436,6 +469,92 @@ export default function Register() {
 
             </div>
 
+            {/* Mobile Number */}
+
+            <div className="mb-3">
+
+                <label
+                    htmlFor="phone"
+                    className="form-label"
+                >
+                    <i
+                        className="bi bi-telephone me-2"
+                        aria-hidden="true"
+                    />
+                    Mobile Number
+                </label>
+
+                <div className="input-group">
+
+                    <span className="input-group-text">
+                        +
+                    </span>
+
+                    <input
+                        id="countryCode"
+                        name="countryCode"
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel-country-code"
+                        aria-label="Country calling code"
+                        className={fieldClass('countryCode')}
+                        style={{
+                            flex: '0 0 68px',
+                            textAlign: 'center'
+                        }}
+                        value={form.countryCode}
+                        onChange={change}
+                        onBlur={() => blur('countryCode')}
+                        aria-invalid={
+                            Boolean(fieldError('countryCode'))
+                        }
+                        aria-describedby={
+                            fieldError('countryCode')
+                                ? 'countryCode-error'
+                                : undefined
+                        }
+                        maxLength={3}
+                        disabled={loading || sendingOtp}
+                        required
+                    />
+
+                    <input
+                        id="phone"
+                        name="phone"
+                        type="tel"
+                        inputMode="numeric"
+                        autoComplete="tel-national"
+                        className={fieldClass('phone')}
+                        placeholder={
+                            form.countryCode === '91'
+                                ? '10-digit mobile number'
+                                : 'National phone number'
+                        }
+                        value={form.phone}
+                        onChange={change}
+                        onBlur={() => blur('phone')}
+                        aria-invalid={Boolean(fieldError('phone'))}
+                        aria-describedby={
+                            fieldError('phone')
+                                ? 'phone-error'
+                                : undefined
+                        }
+                        maxLength={14}
+                        disabled={loading || sendingOtp}
+                        required
+                    />
+
+                </div>
+
+                {feedback('countryCode')}
+                {feedback('phone')}
+
+                <small className="text-secondary">
+                    Include the correct country calling code.
+                </small>
+
+            </div>
+
             {/* Email Address and Send OTP */}
 
             <div className="mb-3">
@@ -489,8 +608,8 @@ export default function Register() {
                             : resendSeconds > 0
                                 ? `${resendSeconds}s`
                                 : otpInfo
-                                    ? 'Resend OTP'
-                                    : 'Send OTP'
+                                    ? 'Resend code(s)'
+                                    : 'Send code(s)'
                         }
                     </button>
 
@@ -603,6 +722,43 @@ export default function Register() {
 
             )}
 
+            {/* Server-controlled mobile ownership challenge */}
+            {otpInfo?.phoneOtpRequired && (
+                <div className="mb-3">
+                    <label htmlFor="phoneOtp" className="form-label">
+                        <i className="bi bi-phone me-2" aria-hidden="true" />
+                        Mobile Verification OTP
+                    </label>
+                    <input
+                        id="phoneOtp"
+                        name="phoneOtp"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        className={'form-control text-center' +
+                            (fieldError('phoneOtp') ? ' is-invalid' : '')}
+                        placeholder="Enter 6-digit SMS OTP"
+                        maxLength={6}
+                        value={phoneOtp}
+                        onChange={event => {
+                            setPhoneOtp(event.target.value.replace(/\D/g, '').slice(0, 6));
+                            setError('');
+                            setServerErrors(previous => ({ ...previous, phoneOtp: '' }));
+                        }}
+                        aria-invalid={Boolean(fieldError('phoneOtp'))}
+                        disabled={loading || sendingOtp || expirySeconds === 0}
+                        required
+                    />
+                    {feedback('phoneOtp')}
+                    <small className="text-secondary d-block mt-2">
+                        Check your mobile inbox. Both codes are required.
+                        {expirySeconds === 0 && resendSeconds > 0
+                            ? ` Wait ${resendSeconds} seconds before requesting new codes.`
+                            : ''}
+                    </small>
+                </div>
+            )}
+
             {/* Password */}
 
             <div className="mb-3">
@@ -681,92 +837,6 @@ export default function Register() {
 
                     )
                 }
-
-            </div>
-
-            {/* Mobile Number */}
-
-            <div className="mb-3">
-
-                <label
-                    htmlFor="phone"
-                    className="form-label"
-                >
-                    <i
-                        className="bi bi-telephone me-2"
-                        aria-hidden="true"
-                    />
-                    Mobile Number
-                </label>
-
-                <div className="input-group">
-
-                    <span className="input-group-text">
-                        +
-                    </span>
-
-                    <input
-                        id="countryCode"
-                        name="countryCode"
-                        type="tel"
-                        inputMode="numeric"
-                        autoComplete="tel-country-code"
-                        aria-label="Country calling code"
-                        className={fieldClass('countryCode')}
-                        style={{
-                            flex: '0 0 68px',
-                            textAlign: 'center'
-                        }}
-                        value={form.countryCode}
-                        onChange={change}
-                        onBlur={() => blur('countryCode')}
-                        aria-invalid={
-                            Boolean(fieldError('countryCode'))
-                        }
-                        aria-describedby={
-                            fieldError('countryCode')
-                                ? 'countryCode-error'
-                                : undefined
-                        }
-                        maxLength={3}
-                        disabled={loading}
-                        required
-                    />
-
-                    <input
-                        id="phone"
-                        name="phone"
-                        type="tel"
-                        inputMode="numeric"
-                        autoComplete="tel-national"
-                        className={fieldClass('phone')}
-                        placeholder={
-                            form.countryCode === '91'
-                                ? '10-digit mobile number'
-                                : 'National phone number'
-                        }
-                        value={form.phone}
-                        onChange={change}
-                        onBlur={() => blur('phone')}
-                        aria-invalid={Boolean(fieldError('phone'))}
-                        aria-describedby={
-                            fieldError('phone')
-                                ? 'phone-error'
-                                : undefined
-                        }
-                        maxLength={14}
-                        disabled={loading}
-                        required
-                    />
-
-                </div>
-
-                {feedback('countryCode')}
-                {feedback('phone')}
-
-                <small className="text-secondary">
-                    Include the correct country calling code.
-                </small>
 
             </div>
 
