@@ -1,0 +1,1 @@
+FROM docker.io/vamsi9573/mitra-bank-backend:0f77892
