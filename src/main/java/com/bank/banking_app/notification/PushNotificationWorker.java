@@ -1,5 +1,6 @@
 package com.bank.banking_app.notification;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -40,10 +41,10 @@ public class PushNotificationWorker {
                 """, (rs,n) -> rs.getObject(1,UUID.class));
             for (UUID id : events) {
                 jdbc.update("""
-                    INSERT INTO public.customer_push_deliveries(registration_id,event_key,event_type)
+                    INSERT INTO public.customer_push_deliveries(registration_id,event_key,event_type,transfer_event_id)
                     SELECT r.registration_id,
                         'transfer:' || o.event_id::text || ':' || recipient.kind,
-                        recipient.kind
+                        recipient.kind, o.event_id
                     FROM public.notification_outbox o
                     JOIN public.transactions t ON t.transaction_id=o.transaction_id
                     JOIN public.accounts a ON a.account_id=t.from_account
@@ -107,15 +108,11 @@ public class PushNotificationWorker {
             return j;
         });
         if (job == null) return;
-        // Recheck enrollment after claiming. Revocation can still race an already in-flight
-        // provider request, so the notification payload intentionally contains no private data.
-        boolean active = job.fid() != null && Boolean.TRUE.equals(jdbc.queryForObject("""
-            SELECT EXISTS (SELECT 1 FROM public.customer_push_registrations r
-            JOIN public.customers c ON c.customer_id=r.customer_id
-            WHERE r.registration_id=? AND r.fid=? AND c.status='ACTIVE' AND c.role='CUSTOMER'
-            AND r.last_seen_at>now()-interval '30 days')
-            """, Boolean.class, job.registrationId(), job.fid()));
-        FirebasePushGateway.Result result = active ? gateway.send(job.fid(),job.eventType())
+        // Recheck enrollment and consent immediately before sending. An already in-flight
+        // provider request cannot be recalled after the user opts out.
+        Target target = resolveTarget(job);
+        FirebasePushGateway.Result result = target != null
+                ? gateway.send(job.fid(),job.eventType(),target.amount(),target.balanceAfter())
                 : new FirebasePushGateway.Result("SKIPPED","NO_ACTIVE_REGISTRATION",false);
         jdbc.update("""
             UPDATE public.customer_push_deliveries SET status=?,last_result=?,updated_at=clock_timestamp()
@@ -126,5 +123,37 @@ public class PushNotificationWorker {
             jdbc.update("DELETE FROM public.customer_push_registrations WHERE registration_id=?",
                     job.registrationId());
         }
+    }
+
+    private record Target(BigDecimal amount, BigDecimal balanceAfter) {}
+
+    private Target resolveTarget(Job job) {
+        if (job.fid() == null) return null;
+        var rows = jdbc.query("""
+            SELECT
+                CASE WHEN d.event_type='TRANSFER_DEBIT' AND a.customer_id=r.customer_id
+                          THEN t.amount
+                     WHEN d.event_type='TRANSFER_CREDIT' AND b.customer_id=r.customer_id
+                          THEN t.amount END AS amount,
+                CASE WHEN d.event_type='TRANSFER_DEBIT' AND a.customer_id=r.customer_id
+                          THEN o.debit_balance_after
+                     WHEN d.event_type='TRANSFER_CREDIT' AND b.customer_id=r.customer_id
+                          THEN o.credit_balance_after END AS balance_after
+            FROM public.customer_push_deliveries d
+            JOIN public.customer_push_registrations r ON r.registration_id=d.registration_id
+            JOIN public.customers c ON c.customer_id=r.customer_id
+            LEFT JOIN public.notification_outbox o
+                ON o.event_id=d.transfer_event_id AND o.capture_mode='real'
+                AND o.created_at>=r.details_enabled_at AND o.created_at>=r.enrolled_at
+            LEFT JOIN public.transactions t ON t.transaction_id=o.transaction_id AND t.status='SUCCESS'
+            LEFT JOIN public.accounts a ON a.account_id=t.from_account
+            LEFT JOIN public.accounts b ON b.account_id=t.to_account
+            WHERE d.delivery_id=? AND d.status='IN_FLIGHT'
+                AND r.registration_id=? AND r.fid=?
+                AND c.status='ACTIVE' AND c.role='CUSTOMER'
+                AND r.last_seen_at>now()-interval '30 days'
+            """, (rs,n) -> new Target(rs.getBigDecimal("amount"),rs.getBigDecimal("balance_after")),
+                job.id(),job.registrationId(),job.fid());
+        return rows.isEmpty() ? null : rows.getFirst();
     }
 }
