@@ -80,6 +80,23 @@ public class PushRegistrationService {
             """, id, "enroll:" + id);
     }
 
+    /** Explicit per-device opt-in; no default disclosure of balances. */
+    @Transactional
+    public void updateDetails(String fid, boolean enabled) {
+        if (enabled && !this.enabled)
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Push notifications are not enabled.");
+        int updated = jdbc.update("""
+            UPDATE public.customer_push_registrations
+            SET details_enabled_at=CASE WHEN ? THEN
+                COALESCE(details_enabled_at, clock_timestamp()) ELSE NULL END
+            WHERE customer_id=? AND fid=?
+            """, enabled, customerId(), fid);
+        if (updated != 1)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No active enrollment for this browser.");
+    }
+
     @Transactional
     public void unregister(String fid) {
         jdbc.update("""

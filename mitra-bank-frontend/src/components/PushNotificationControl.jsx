@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import api from '../api/axiosInstance';
 import { useAuth } from '../context/AuthContext';
 import { getToken } from '../api/tokenStore';
 import { connectPush, disablePush, localEnrollment, retireLocalPush } from '../services/pushNotificationService';
@@ -9,6 +10,8 @@ export default function PushNotificationControl() {
     const [status, setStatus] = useState('idle');
     const [message, setMessage] = useState('');
     const [alert, setAlert] = useState('');
+    const [detailsBusy, setDetailsBusy] = useState(false);
+    const [detailsMessage, setDetailsMessage] = useState('');
     const stopRef = useRef(null);
     const operation = useRef(0);
     const supported = typeof Notification !== 'undefined' && 'serviceWorker' in navigator;
@@ -43,7 +46,7 @@ export default function PushNotificationControl() {
     }
 
     useEffect(() => {
-        setStatus('idle'); setMessage(''); setAlert('');
+        setStatus('idle'); setMessage(''); setAlert(''); setDetailsMessage('');
         if (owner && supported) {
             const existing = localEnrollment();
             if (existing && existing.owner !== owner) {
@@ -79,6 +82,32 @@ export default function PushNotificationControl() {
         await start();
     }
 
+    async function changeDetails(enabled) {
+        if (detailsBusy || !owner) return;
+        const existing = localEnrollment();
+        if (!existing?.fid || existing.owner !== owner) {
+            setDetailsMessage('Enable mobile alerts on this browser first.');
+            return;
+        }
+        if (enabled && !window.confirm(
+            'Show transfer amounts and balances in notifications on this personal device? They may appear on your lock screen and after sign-out. Enable only on a device you control.'
+        )) return;
+        const run = operation.current;
+        const token = getToken();
+        const current = () => run === operation.current && token && token === getToken();
+        setDetailsBusy(true);
+        try {
+            await api.post('/push/details', { fid: existing.fid, enabled }, { timeout: 10000 });
+            if (current()) setDetailsMessage(enabled
+                ? 'Amounts and balances enabled for new transfers on this device.'
+                : 'Amounts and balances hidden for future notifications on this device.');
+        } catch {
+            if (current()) setDetailsMessage('Could not change notification privacy. Please try again.');
+        } finally {
+            setDetailsBusy(false);
+        }
+    }
+
     async function disable(allDevices = false) {
         stop();
         const run = operation.current;
@@ -86,7 +115,7 @@ export default function PushNotificationControl() {
         try {
             await disablePush(owner, allDevices);
             if (run === operation.current) {
-                setStatus('idle'); setMessage('Notifications disabled.'); setAlert('');
+                setStatus('idle'); setMessage('Notifications disabled.'); setAlert(''); setDetailsMessage('');
             }
         } catch {
             if (run === operation.current) {
@@ -100,7 +129,7 @@ export default function PushNotificationControl() {
     if (!supported) return (
         <div className="alert alert-light m-2 py-2 small">This browser does not support web notifications. Email alerts still work.</div>
     );
-    const busy = status === 'working';
+    const busy = status === 'working' || detailsBusy;
     return (
         <section className="d-flex flex-wrap align-items-center gap-2 border-bottom bg-light px-3 py-2 small"
             aria-label="Mobile alerts">
@@ -111,6 +140,13 @@ export default function PushNotificationControl() {
                 disabled={busy} onClick={() => disable(false)}>Turn off this device</button>
             <button type="button" className="btn btn-sm btn-outline-secondary"
                 disabled={busy} onClick={() => disable(true)}>Turn off all devices</button>
+            {status === 'enabled' && <>
+                <button type="button" className="btn btn-sm btn-outline-primary"
+                    disabled={busy} onClick={() => changeDetails(true)}>Show amounts and balances</button>
+                <button type="button" className="btn btn-sm btn-outline-secondary"
+                    disabled={busy} onClick={() => changeDetails(false)}>Hide amounts and balances</button>
+            </>}
+            {detailsMessage && <span role="status">{detailsMessage}</span>}
             <span className="text-muted">Personal devices only. Alerts may arrive after sign-out; turn them off on shared devices.</span>
             {message && <span role="status" className={status === 'error' ? 'text-danger' : 'text-success'}>{message}</span>}
             {alert && <span role="status">{alert}</span>}

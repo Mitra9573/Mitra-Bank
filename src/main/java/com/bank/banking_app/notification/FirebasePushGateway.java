@@ -1,6 +1,7 @@
 package com.bank.banking_app.notification;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.concurrent.TimeUnit;
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.firebase.FirebaseApp;
@@ -45,23 +46,48 @@ public class FirebasePushGateway {
     public record Result(String status, String code, boolean unregistered) {}
 
     public Result send(String fid, String eventType) {
+        return send(fid, eventType, null, null);
+    }
+
+    static String titleFor(String eventType, BigDecimal amount, BigDecimal balanceAfter) {
+        if (amount != null && balanceAfter != null) {
+            if ("TRANSFER_DEBIT".equals(eventType)) return "Mitra Bank - Debit alert";
+            if ("TRANSFER_CREDIT".equals(eventType)) return "Mitra Bank - Credit alert";
+        }
+        return "Mitra Bank";
+    }
+
+    static String bodyFor(String eventType, BigDecimal amount, BigDecimal balanceAfter) {
+        if (amount != null && balanceAfter != null) {
+            if ("TRANSFER_DEBIT".equals(eventType))
+                return money(amount) + " debited. Balance after transfer: " + money(balanceAfter);
+            if ("TRANSFER_CREDIT".equals(eventType))
+                return money(amount) + " credited. Balance after transfer: " + money(balanceAfter);
+        }
+        return switch (eventType) {
+            case "ENROLLED" -> "Notifications are enabled on this browser.";
+            case "TRANSFER_DEBIT" -> "Transfer successful. Sign in to review.";
+            case "TRANSFER_CREDIT" -> "Incoming transfer received. Sign in to review.";
+            case "TRANSFER_DECLINED" -> "Transfer declined. Sign in to review.";
+            case "PASSWORD_CHANGED" -> "Password changed. Sign in to review account security.";
+            default -> "An account update is available. Sign in to review.";
+        };
+    }
+
+    private static String money(BigDecimal value) {
+        return "\u20B9" + value.setScale(2).toPlainString();
+    }
+
+    public Result send(String fid, String eventType, BigDecimal amount, BigDecimal balanceAfter) {
         try {
-            // Event category only. Never include amounts, balances, account identifiers,
-            // names, OTPs, reasons, or transaction references on lock screens.
-            String body = switch (eventType) {
-                case "ENROLLED" -> "Notifications are enabled on this browser.";
-                case "TRANSFER_DEBIT" -> "Transfer successful. Sign in to review.";
-                case "TRANSFER_CREDIT" -> "Incoming transfer received. Sign in to review.";
-                case "TRANSFER_DECLINED" -> "Transfer declined. Sign in to review.";
-                case "PASSWORD_CHANGED" -> "Password changed. Sign in to review account security.";
-                default -> "An account update is available. Sign in to review.";
-            };
+            String body = bodyFor(eventType, amount, balanceAfter);
+            String title = titleFor(eventType, amount, balanceAfter);
             WebpushConfig.Builder web = WebpushConfig.builder().putHeader("TTL", "300");
             // FCM links require HTTPS; local development uses the default origin.
             if (frontend.startsWith("https://") && !frontend.contains(","))
                 web.setFcmOptions(WebpushFcmOptions.withLink(frontend.replaceAll("/+$", "") + "/login"));
             Message message = Message.builder().setFid(fid)
-                    .setNotification(Notification.builder().setTitle("Mitra Bank")
+                    .setNotification(Notification.builder().setTitle(title)
                         .setBody(body).build())
                     .setWebpushConfig(web.build()).build();
             messaging().sendAsync(message).get(20, TimeUnit.SECONDS);
