@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
@@ -61,10 +62,12 @@ public class AndroidSmsRelaySecurityConfig {
     SecurityFilterChain demoSmsCustomerChain(HttpSecurity http,
             JwtAuthenticationConverter converter) throws Exception {
         return http.securityMatcher("/api/demo-sms/**")
+                .cors(Customizer.withDefaults())
                 .csrf(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(c -> c.disable())
                 .authorizeHttpRequests(a -> a
+                        .requestMatchers(HttpMethod.GET, "/api/demo-sms/status").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.POST, "/api/demo-sms/request",
                                 "/api/demo-sms/confirm", "/api/demo-sms/disable").hasRole("CUSTOMER")
                         .anyRequest().denyAll())

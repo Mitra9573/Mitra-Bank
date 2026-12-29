@@ -21,28 +21,104 @@ public class AndroidSmsRelayService {
     private static final SecureRandom RANDOM = new SecureRandom();
     private final JdbcTemplate jdbc;
     private final byte[] key;
+    private final boolean selfEnrollment;
 
-    public AndroidSmsRelayService(JdbcTemplate jdbc, @Value("${DEMO_SMS_RELAY_KEY:}") String key) {
+    // Serialize enrollment and claims across instances. Only the trusted relay sends SMS.
+    private void lockDemoSms() {
+        Boolean locked = jdbc.queryForObject("SELECT pg_try_advisory_xact_lock(29640109)", Boolean.class);
+        if (!Boolean.TRUE.equals(locked))
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "SMS enrollment busy; try again");
+    }
+
+    public AndroidSmsRelayService(JdbcTemplate jdbc, @Value("${DEMO_SMS_RELAY_KEY:}") String key,
+            @Value("${DEMO_SMS_SELF_ENROLLMENT_ENABLED:false}") boolean selfEnrollment) {
         this.jdbc = jdbc;
         this.key = key.getBytes(StandardCharsets.UTF_8);
+        this.selfEnrollment = selfEnrollment;
     }
 
     public record Job(UUID id, String destination, String body) {}
-    private record Tester(String destination, UUID challengeId, byte[] challengeHash, int attempts, boolean live) {}
+    public record EnrollmentStatus(String state, boolean canRequest) {}
+    private record Tester(String destination, UUID challengeId, byte[] challengeHash,
+                          int attempts, boolean live, boolean enabled) {}
 
-    private Tester approved(long customerId) {
+    private String eligiblePhone(long customerId) {
+        var phones = jdbc.query("""
+                SELECT c.phone FROM public.customers c
+                WHERE c.customer_id=? AND c.status='ACTIVE' AND c.role='CUSTOMER'
+                  AND c.phone ~ '^[+]91[0-9]{10}$'
+                  AND EXISTS (
+                      SELECT 1 FROM public.notification_verified_contacts v
+                      WHERE v.customer_id=c.customer_id AND v.channel='EMAIL'
+                        AND v.verified_at IS NOT NULL AND lower(v.destination)=lower(c.email)
+                  )
+                """, (r,n) -> r.getString(1), customerId);
+        return phones.isEmpty() ? null : phones.getFirst();
+    }
+
+    private void releaseExpiredSlots() {
+        // A pending OTP reserves a slot temporarily. Never remove a live verified enrollment.
+        String releasable = """
+                (d.approved_until<=now() OR (d.self_enrolled AND d.verified_at IS NULL
+                  AND (d.challenge_expires IS NULL OR d.challenge_expires<=now())))
+                """;
+        jdbc.update("""
+                UPDATE public.demo_sms_jobs j
+                SET status='CANCELLED', body=NULL, finished_at=now()
+                FROM public.demo_sms_testers d
+                WHERE j.customer_id=d.customer_id AND j.status='PENDING' AND
+                """ + releasable);
+        jdbc.update("DELETE FROM public.demo_sms_testers d WHERE " + releasable);
+    }
+
+    @Transactional(readOnly=true)
+    public EnrollmentStatus status(long customerId) {
+        var rows = jdbc.query("""
+                SELECT d.verified_at IS NOT NULL AND d.consented_at IS NOT NULL AS enabled,
+                       COALESCE(d.challenge_expires>now() AND d.challenge_attempts<5,false) AS pending
+                FROM public.demo_sms_testers d JOIN public.customers c USING(customer_id)
+                WHERE d.customer_id=? AND d.approved_until>now() AND c.phone=d.destination
+                  AND c.status='ACTIVE' AND c.role='CUSTOMER'
+                """, (r,n) -> new EnrollmentStatus(r.getBoolean(1) ? "ENABLED" :
+                        r.getBoolean(2) ? "CODE_SENT" : "AVAILABLE", !r.getBoolean(1)), customerId);
+        if (!rows.isEmpty()) return rows.getFirst();
+        boolean eligible = selfEnrollment && eligiblePhone(customerId)!=null;
+        return new EnrollmentStatus(eligible ? "AVAILABLE" : "UNAVAILABLE", eligible);
+    }
+
+    private void allocate(long customerId, String destination) {
+        int inserted = jdbc.update("""
+                INSERT INTO public.demo_sms_testers(slot,customer_id,destination,self_enrolled)
+                SELECT g.slot::smallint,?,?,true
+                FROM generate_series(1,10) AS g(slot)
+                WHERE NOT EXISTS(SELECT 1 FROM public.demo_sms_testers d WHERE d.slot=g.slot)
+                ORDER BY g.slot LIMIT 1
+                ON CONFLICT DO NOTHING
+                """, customerId, destination);
+        if (inserted != 1)
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Demo SMS enrollment unavailable for this number or all slots are in use");
+    }
+
+    private Tester findApproved(long customerId) {
         var rows = jdbc.query("""
                 SELECT d.destination, d.challenge_id, d.challenge_hash, d.challenge_attempts,
-                       COALESCE(d.challenge_expires > now(), false) AS live
+                       COALESCE(d.challenge_expires > now(), false) AS live,
+                       d.verified_at IS NOT NULL AND d.consented_at IS NOT NULL AS enabled
                 FROM public.demo_sms_testers d JOIN public.customers c USING(customer_id)
                 WHERE d.customer_id=? AND d.approved_until > now() AND c.status='ACTIVE'
                   AND c.role='CUSTOMER' AND c.phone=d.destination
                 FOR UPDATE OF d
                 """, (r,n) -> new Tester(r.getString(1), r.getObject(2, UUID.class),
-                        r.getBytes(3), r.getInt(4), r.getBoolean(5)), customerId);
-        if (rows.isEmpty())
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Demo SMS approval required");
-        return rows.getFirst();
+                        r.getBytes(3), r.getInt(4), r.getBoolean(5), r.getBoolean(6)), customerId);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    private Tester approved(long customerId) {
+        Tester tester = findApproved(customerId);
+        if (tester == null)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "SMS enrollment unavailable or expired");
+        return tester;
     }
 
     private byte[] hash(UUID id, String code) {
@@ -59,18 +135,36 @@ public class AndroidSmsRelayService {
     public void request(long customerId, boolean consent) {
         if (!consent)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Explicit SMS consent required");
-        Tester tester = approved(customerId);
-        // A newly requested code suspends any previous enrollment until confirmed.
+        lockDemoSms();
+        if (selfEnrollment) releaseExpiredSlots();
+        Tester tester = findApproved(customerId);
+        if (tester != null && tester.enabled())
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "SMS alerts are already enabled");
+        String destination = tester == null && selfEnrollment ? eligiblePhone(customerId)
+                : tester == null ? null : tester.destination();
+        if (destination == null)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "A verified email and eligible registered mobile are required");
+        // Bound requests across accounts as well as individual customers and destinations.
+        // Cancelled, failed and expired requests still count toward these limits.
         Integer count = jdbc.queryForObject("""
                 SELECT count(*)::int FROM public.demo_sms_jobs
-                WHERE customer_id=? AND kind='VERIFY' AND created_at > now()-interval '24 hours'
-                """, Integer.class, customerId);
+                WHERE (customer_id=? OR destination=?) AND kind='VERIFY'
+                  AND created_at > now()-interval '24 hours'
+                """, Integer.class, customerId, destination);
         Boolean recent = jdbc.queryForObject("""
-                SELECT EXISTS(SELECT 1 FROM public.demo_sms_jobs WHERE customer_id=? AND kind='VERIFY'
-                  AND created_at > now()-interval '60 seconds')
-                """, Boolean.class, customerId);
-        if (count != null && count >= 3 || Boolean.TRUE.equals(recent))
+                SELECT EXISTS(SELECT 1 FROM public.demo_sms_jobs
+                  WHERE (customer_id=? OR destination=?) AND kind='VERIFY'
+                    AND created_at > now()-interval '60 seconds')
+                """, Boolean.class, customerId, destination);
+        Integer global = jdbc.queryForObject("""
+                SELECT count(*)::int FROM public.demo_sms_jobs
+                WHERE kind='VERIFY' AND created_at>now()-interval '24 hours'
+                """, Integer.class);
+        if ((count != null && count >= 3) || Boolean.TRUE.equals(recent)
+                || (global != null && global >= 10))
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Verification request limit reached");
+        if (tester == null) allocate(customerId, destination);
         UUID id = UUID.randomUUID();
         String code = String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
         jdbc.update("""
@@ -86,12 +180,13 @@ public class AndroidSmsRelayService {
         jdbc.update("""
                 INSERT INTO public.demo_sms_jobs(job_id,customer_id,kind,destination,body,expires_at)
                 VALUES (?,?,'VERIFY',?,?,now()+interval '10 minutes')
-                """, id, customerId, tester.destination(),
+                """, id, customerId, destination,
                 "Mitra Bank DEMO: Your SMS enrollment code is " + code + ". Valid 10 minutes. Do not share.");
     }
 
     @Transactional
     public boolean confirm(long customerId, String code) {
+        lockDemoSms();
         Tester t = approved(customerId);
         if (t.challengeId()==null || t.challengeHash()==null || !t.live() || t.attempts()>=5)
             return false;
@@ -119,6 +214,7 @@ public class AndroidSmsRelayService {
 
     @Transactional
     public void disable(long customerId) {
+        lockDemoSms();
         jdbc.update("""
                 UPDATE public.demo_sms_testers SET verified_at=NULL,consented_at=NULL,
                     challenge_id=NULL,challenge_hash=NULL,challenge_expires=NULL
@@ -128,6 +224,7 @@ public class AndroidSmsRelayService {
                 UPDATE public.demo_sms_jobs SET status='CANCELLED',body=NULL,finished_at=now()
                 WHERE customer_id=? AND status='PENDING'
                 """, customerId);
+        jdbc.update("DELETE FROM public.demo_sms_testers WHERE customer_id=? AND self_enrolled", customerId);
     }
 
     @Transactional
