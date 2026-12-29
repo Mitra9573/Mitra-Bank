@@ -1,1 +1,1 @@
-FROM docker.io/vamsi9573/mitra-bank-backend:bf183c9
+FROM docker.io/vamsi9573/mitra-bank-backend:1ee7497
