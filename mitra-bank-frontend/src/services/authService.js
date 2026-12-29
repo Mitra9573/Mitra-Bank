@@ -3,7 +3,8 @@ import api from '../api/axiosInstance';
 export const login = async (request) => {
     const response = await api.post(
         '/auth/login',
-        request
+        request,
+        { timeout: 90000 }
     );
 
     return response.data;

@@ -4,6 +4,7 @@ import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import com.bank.banking_app.security.CurrentUserService;
@@ -19,6 +20,11 @@ public class AndroidSmsRelayController {
     public record Consent(boolean consent) {}
     public record Code(String code) {}
     public record Result(UUID id,String state,String providerId) {}
+
+    @GetMapping("/api/demo-sms/status")
+    public ResponseEntity<AndroidSmsRelayService.EnrollmentStatus> status() {
+        return ResponseEntity.ok(service.status(current.getCurrentCustomer().getCustomerId()));
+    }
 
     @PostMapping("/api/demo-sms/request")
     public ResponseEntity<Void> request(@RequestBody Consent body) {
